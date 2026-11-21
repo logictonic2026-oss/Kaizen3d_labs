@@ -34,6 +34,7 @@ import AdminDashboard from './pages/admin/AdminDashboard'
 import AdminProducts from './pages/admin/AdminProducts'
 import AdminProductForm from './pages/admin/AdminProductForm'
 import AdminOrders from './pages/admin/AdminOrders'
+import ResetPassword from './pages/admin/ResetPassword'
 import ProtectedRoute from './components/admin/ProtectedRoute'
 
 // ── App Shell — conditionally shows public layout vs admin layout ─────────────
@@ -78,6 +79,7 @@ function AppShell() {
 
         {/* ── Admin Routes (no public Navbar/Footer) ── */}
         <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin/reset-password" element={<ResetPassword />} />
         <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
         <Route path="/admin/products" element={<ProtectedRoute><AdminProducts /></ProtectedRoute>} />
         <Route path="/admin/products/new" element={<ProtectedRoute><AdminProductForm /></ProtectedRoute>} />

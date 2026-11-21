@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import AdminLayout from '../../components/admin/AdminLayout'
 import { supabase } from '../../supabase'
+import { catalogCategories, categoryLabel } from '../../categories'
 
 // ── Price display with original/sale + discount badge ─────────────────────────
 function PriceDisplay({ product }) {
@@ -219,9 +220,11 @@ export default function AdminProducts() {
     return 'divine-idols'
   }
 
+  const categories = catalogCategories(products.map(resolveCategory))
+  const activeCategory = categories.some(category => category.slug === catFilter) ? catFilter : 'all'
   const filtered = products.filter(p => {
     const matchSearch = !search || p.name.toLowerCase().includes(search.toLowerCase())
-    const matchCat    = catFilter === 'all' || resolveCategory(p) === catFilter
+    const matchCat    = activeCategory === 'all' || resolveCategory(p) === activeCategory
     return matchSearch && matchCat
   })
 
@@ -249,7 +252,8 @@ export default function AdminProducts() {
 
         {/* Category filter */}
         <select
-          value={catFilter}
+          aria-label="Filter by category"
+          value={activeCategory}
           onChange={e => setCatFilter(e.target.value)}
           style={{
             padding: '0.625rem 1rem', borderRadius: 10,
@@ -258,7 +262,7 @@ export default function AdminProducts() {
           }}
         >
           <option value="all">All Categories</option>
-          {Object.entries(CATS).map(([slug, { label }]) => (
+          {categories.map(({ slug, label }) => (
             <option key={slug} value={slug}>{label}</option>
           ))}
         </select>
@@ -287,7 +291,7 @@ export default function AdminProducts() {
           </div>
         ) : filtered.length === 0 ? (
           <div style={{ padding: '4rem', textAlign: 'center', color: '#475569' }}>
-            {search || catFilter !== 'all' ? 'No products match your filter.' : 'No products yet.'}
+            {search || activeCategory !== 'all' ? 'No products match your filter.' : 'No products yet.'}
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
@@ -302,7 +306,7 @@ export default function AdminProducts() {
               <tbody>
                 {filtered.map(product => {
                   const cat     = resolveCategory(product)
-                  const catInfo = CATS[cat] || { label: cat, color: '#64748b' }
+                  const catInfo = Object.hasOwn(CATS, cat) ? CATS[cat] : { label: categoryLabel(cat), color: '#94a3b8' }
                   const img     = Array.isArray(product.images) ? product.images[0] : null
 
                   return (

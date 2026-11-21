@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { supabase } from '../supabase'
+import { catalogCategories, categoryLabel } from '../categories'
 import { Reveal, StaggerReveal, StaggerItem } from '../components/animations'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -166,12 +167,14 @@ function ProductCard({ product, onZoomClick }) {
             </div>
           )}
           <Link
-            to={`/collections/${resolveCategory(product)}`}
+            to={CATEGORIES.some(category => category.slug === resolveCategory(product))
+              ? `/collections/${resolveCategory(product)}`
+              : `/shop?${new URLSearchParams({ category: resolveCategory(product) })}`}
             style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', textDecoration: 'none', borderBottom: '1px solid var(--silver-grey)', paddingBottom: '1px', transition: 'color 0.2s' }}
             onMouseEnter={e => e.currentTarget.style.color = 'var(--cobalt-blue)'}
             onMouseLeave={e => e.currentTarget.style.color = 'var(--silver-grey)'}
           >
-            {CATEGORIES.find(c => c.slug === resolveCategory(product))?.label}
+            {categoryLabel(resolveCategory(product))}
           </Link>
         </div>
         {isCustom ? (
@@ -239,7 +242,10 @@ export default function ShopPage() {
     return list
   }, [products, activeSlug, searchQuery])
 
-  const activeCat = CATEGORIES.find(c => c.slug === activeSlug) || CATEGORIES[0]
+  const categories = [CATEGORIES[0], ...catalogCategories(products.map(resolveCategory)).map(category => (
+    CATEGORIES.find(builtIn => builtIn.slug === category.slug) || category
+  ))]
+  const activeCat = categories.find(category => category.slug === activeSlug) || CATEGORIES[0]
 
   return (
     <>
@@ -258,18 +264,18 @@ export default function ShopPage() {
               {activeCat.icon} {activeCat.label}
             </h1>
           </Reveal>
-          <Reveal delay={0.14}>
+          {Object.hasOwn(CATEGORY_DESCS, activeCat.slug) && <Reveal delay={0.14}>
             <p style={{ marginTop: '0.75rem', color: 'var(--silver-grey)', fontSize: 'var(--text-base)', maxWidth: 500 }}>
-              {CATEGORY_DESCS[activeSlug]}
+              {CATEGORY_DESCS[activeCat.slug]}
             </p>
-          </Reveal>
+          </Reveal>}
 
           {/* Category Tabs */}
           <Reveal delay={0.2}>
             <div style={{
               display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '2rem',
             }}>
-              {CATEGORIES.map(cat => (
+              {categories.map(cat => (
                 <button
                   key={cat.slug}
                   onClick={() => setCategory(cat.slug)}
@@ -293,7 +299,7 @@ export default function ShopPage() {
                   onMouseEnter={e => { if (activeSlug !== cat.slug) { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.3)'; e.currentTarget.style.color = 'var(--warm-white)' } }}
                   onMouseLeave={e => { if (activeSlug !== cat.slug) { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)'; e.currentTarget.style.color = 'var(--silver-grey)' } }}
                 >
-                  <span style={{ marginRight: '0.4rem' }}>{cat.icon}</span>{cat.label}
+                  {cat.icon && <span style={{ marginRight: '0.4rem' }}>{cat.icon}</span>}{cat.label}
                 </button>
               ))}
             </div>

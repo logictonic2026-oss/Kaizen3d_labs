@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { supabase } from '../../supabase'
 
 const MAX_ATTEMPTS = 5
 const LOCKOUT_MS   = 15 * 60 * 1000 // 15 minutes
+const RECOVERY_REDIRECT = 'https://kaizen-website-pink.vercel.app/admin/reset-password'
 
 export default function AdminLogin() {
   const { signIn, user } = useAuth()
@@ -16,12 +18,37 @@ export default function AdminLogin() {
   const [attempts, setAttempts] = useState(() => Number(localStorage.getItem('_adm_att') || 0))
   const [lockUntil,setLockUntil]= useState(() => Number(localStorage.getItem('_adm_lock') || 0))
   const [showPass, setShowPass] = useState(false)
+  const [sendingRecovery, setSendingRecovery] = useState(false)
+  const [recoveryMessage, setRecoveryMessage] = useState('')
 
   // If already logged in → go to dashboard
   useEffect(() => { if (user) navigate('/admin', { replace: true }) }, [user])
 
   const isLocked  = Date.now() < lockUntil
   const remaining = Math.ceil((lockUntil - Date.now()) / 60000)
+
+  const requestRecovery = async (event) => {
+    event.preventDefault()
+    if (sendingRecovery) return
+    setRecoveryMessage('')
+    setSendingRecovery(true)
+    try {
+      const form = new FormData(event.currentTarget)
+      const { error: recoveryError } = await supabase.auth.resetPasswordForEmail(
+        form.get('recovery-email').trim(),
+        { redirectTo: RECOVERY_REDIRECT },
+      )
+      setRecoveryMessage(recoveryError?.status === 429
+        ? 'Too many reset requests. Wait before trying again.'
+        : recoveryError
+          ? 'Could not request a reset email. Try again later.'
+          : 'If the account exists, check your inbox for a password reset link.')
+    } catch {
+      setRecoveryMessage('Could not request a reset email. Check your connection and try again.')
+    } finally {
+      setSendingRecovery(false)
+    }
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -198,6 +225,18 @@ export default function AdminLogin() {
             </form>
           )}
         </div>
+
+        <details style={{ marginTop: '1rem', color: '#94a3b8', fontSize: '0.875rem' }}>
+          <summary style={{ cursor: 'pointer' }}>Forgot password?</summary>
+          <form onSubmit={requestRecovery} style={{ display: 'grid', gap: '0.5rem', marginTop: '0.75rem' }}>
+            <label htmlFor="recovery-email">Admin email</label>
+            <input id="recovery-email" name="recovery-email" type="email" autoComplete="email" required defaultValue={email} />
+            <button type="submit" disabled={sendingRecovery}>
+              {sendingRecovery ? 'Sending...' : 'Send password reset link'}
+            </button>
+            {recoveryMessage && <p role="status">{recoveryMessage}</p>}
+          </form>
+        </details>
 
         <p style={{ textAlign: 'center', fontSize: '0.75rem', color: '#334155', marginTop: '1.5rem' }}>
           This page is for authorized administrators only.

@@ -2,15 +2,9 @@ import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import AdminLayout from '../../components/admin/AdminLayout'
 import { supabase } from '../../supabase'
+import { catalogCategories, categorySlug } from '../../categories'
 
 const BUCKET = 'product-images'
-
-const CATEGORIES = [
-  { slug: 'car-dashboard-idol', label: 'Car Dashboard Idol' },
-  { slug: 'divine-idols',       label: 'Divine Idols'       },
-  { slug: 'gifting-elements',   label: 'Gifting Elements'   },
-  { slug: 'custom-products',    label: 'Custom Products'    },
-]
 
 const DEFAULT_FORM = {
   slug: '', name: '', subtitle: '', description: '',
@@ -294,6 +288,19 @@ export default function AdminProductForm() {
   const [loading, setLoading] = useState(isEdit)
   const [saving,  setSaving]  = useState(false)
   const [error,   setError]   = useState('')
+  const [categorySlugs, setCategorySlugs] = useState([])
+  const [addingCategory, setAddingCategory] = useState(false)
+  const [categoryName, setCategoryName] = useState('')
+  const [categoryError, setCategoryError] = useState('')
+  const categories = catalogCategories([...categorySlugs, form.category])
+
+  useEffect(() => {
+    let current = true
+    supabase.from('products').select('category').then(({ data }) => {
+      if (current && data) setCategorySlugs(data.map(product => product.category))
+    })
+    return () => { current = false }
+  }, [])
 
   // Auto slug from name (only in create mode)
   const handleNameChange = (val) => {
@@ -335,6 +342,11 @@ export default function AdminProductForm() {
     if (!form.name.trim())  return setError('Product name is required.')
     if (!form.slug.trim())  return setError('Slug is required.')
     if (!form.price)        return setError('Sale price is required.')
+    const selectedCategory = addingCategory ? categorySlug(categoryName) : form.category
+    if (!selectedCategory || selectedCategory === 'all') {
+      return setCategoryError('Enter a category name other than "All".')
+    }
+    setCategoryError('')
 
     const origPrice = form.original_price ? parseFloat(form.original_price) : null
     const salePrice = parseFloat(form.price)
@@ -352,7 +364,7 @@ export default function AdminProductForm() {
       price:          salePrice,
       original_price: origPrice,
       discount_label: form.discount_label.trim() || null,
-      category:       form.category,
+      category:       selectedCategory,
       tag:            form.tag.trim(),
       is_active:      form.is_active,
       images:         form.images,
@@ -450,9 +462,21 @@ export default function AdminProductForm() {
               />
             </Field>
             <Field label="Category">
-              <select value={form.category} onChange={set('category')} style={{ ...inputStyle, cursor: 'pointer' }}>
-                {CATEGORIES.map(c => <option key={c.slug} value={c.slug}>{c.label}</option>)}
-              </select>
+              {addingCategory ? (
+                <input aria-label="New category name" value={categoryName} maxLength={60}
+                  onChange={event => { setCategoryName(event.target.value); setCategoryError('') }}
+                  placeholder="New category name" style={inputStyle} onFocus={onFocusIn} onBlur={onFocusOut} />
+              ) : (
+                <select aria-label="Category" value={form.category} onChange={set('category')} style={{ ...inputStyle, cursor: 'pointer' }}>
+                  {categories.map(category => <option key={category.slug} value={category.slug}>{category.label}</option>)}
+                </select>
+              )}
+              <button type="button" aria-expanded={addingCategory} disabled={saving}
+                onClick={() => { setAddingCategory(!addingCategory); setCategoryError('') }}
+                style={{ alignSelf: 'flex-start', background: 'none', border: 0, padding: '0.5rem 0', color: '#a5b4fc', cursor: 'pointer' }}>
+                {addingCategory ? 'Use existing category' : '+ Add category'}
+              </button>
+              {categoryError && <div role="alert" style={{ color: '#fca5a5' }}>{categoryError}</div>}
             </Field>
           </div>
 
