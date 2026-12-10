@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext'
 import { supabase } from '../supabase'
 import { catalogCategories, categoryLabel } from '../categories'
 import { Reveal, StaggerReveal, StaggerItem } from '../components/animations'
+import { LAYERHELLO_SLUG } from '../../supabase/functions/_shared/layerhello.js'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const CATEGORIES = [
@@ -13,6 +14,7 @@ const CATEGORIES = [
   { slug: 'divine-idols',       label: 'Divine Idols',       icon: '🪔' },
   { slug: 'gifting-elements',   label: 'Gifting Elements',   icon: '🎁' },
   { slug: 'custom-products',    label: 'Custom Products',    icon: '⚙️' },
+  { slug: 'digital-products',   label: 'Digital Products',   icon: '📇' },
 ]
 
 const CATEGORY_DESCS = {
@@ -21,6 +23,7 @@ const CATEGORY_DESCS = {
   'divine-idols':      'Finely detailed idols for your home temple and sacred spaces.',
   'gifting-elements':  'Unique, meaningful gifts for every festival and occasion.',
   'custom-products':   'Bring your idea to life — we print anything, your way.',
+  'digital-products':  'LayerHello: a personalised digital card with your name on it.',
 }
 
 // Format INR
@@ -180,6 +183,10 @@ function ProductCard({ product, onZoomClick }) {
         {isCustom ? (
           <Link to="/custom-bulk" className="btn btn--primary" style={{ width: '100%', padding: '0.75rem', justifyContent: 'center', textAlign: 'center', textDecoration: 'none', display: 'flex' }}>
             Request Quote
+          </Link>
+        ) : product.slug === LAYERHELLO_SLUG ? (
+          <Link to="/products/layer-hello" className="btn btn--primary" style={{ width: '100%', padding: '0.75rem', justifyContent: 'center', textAlign: 'center', textDecoration: 'none', display: 'flex' }}>
+            Personalise →
           </Link>
         ) : (
           <button

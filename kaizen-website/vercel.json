@@ -3,6 +3,7 @@
     "api/meshy.js": { "maxDuration": 60 }
   },
   "routes": [
+    { "src": "/p/(.*)", "status": 308, "headers": { "Location": "https://layerhello.kaizen3dlabs.com/p/$1" } },
     { "handle": "filesystem" },
     { "src": "/.*", "dest": "/index.html" }
   ]

@@ -88,7 +88,7 @@ export default function CartDrawer() {
               <>
                 <div style={{ flex: 1, overflowY: 'auto', padding: '1.25rem 2rem' }}>
                   {cartItems.map(item => (
-                    <div key={item.id} style={{
+                    <div key={item.cartKey} style={{
                       display: 'flex', gap: '1rem', marginBottom: '1.25rem',
                       paddingBottom: '1.25rem', borderBottom: '1px solid var(--graphite)',
                     }}>
@@ -105,7 +105,7 @@ export default function CartDrawer() {
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
                           <h4 style={{ fontSize: '0.875rem', margin: '0 0 4px', fontWeight: 600, color: 'var(--warm-white)' }}>{item.name}</h4>
                           <button
-                            onClick={() => removeFromCart(item.id)}
+                            onClick={() => removeFromCart(item.cartKey)}
                             style={{ color: '#ff4444', fontSize: '0.75rem', background: 'none', border: 'none', cursor: 'pointer', flexShrink: 0 }}
                           >
                             Remove
@@ -122,9 +122,9 @@ export default function CartDrawer() {
                             display: 'flex', alignItems: 'center', gap: '10px',
                             background: 'var(--graphite)', padding: '3px 10px', borderRadius: '6px',
                           }}>
-                            <button onClick={() => updateQuantity(item.id, -1)} style={{ color: 'var(--warm-white)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>−</button>
+                            <button onClick={() => updateQuantity(item.cartKey, -1)} style={{ color: 'var(--warm-white)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>−</button>
                             <span style={{ fontSize: '0.9rem', minWidth: 16, textAlign: 'center' }}>{item.quantity}</span>
-                            <button onClick={() => updateQuantity(item.id, 1)}  style={{ color: 'var(--warm-white)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>+</button>
+                            <button onClick={() => updateQuantity(item.cartKey, 1)}  style={{ color: 'var(--warm-white)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem' }}>+</button>
                           </div>
                         </div>
                       </div>

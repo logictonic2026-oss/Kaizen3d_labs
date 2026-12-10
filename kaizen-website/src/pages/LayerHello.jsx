@@ -1,0 +1,439 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { motion, AnimatePresence } from 'framer-motion'
+import { supabase } from '../supabase'
+import { useCart } from '../context/CartContext'
+import LayerHelloCard from '../components/LayerHelloCard'
+import { LOGO_TYPES, logoFileError, makeLogoMask } from '../lib/logoMask'
+import {
+  LAYERHELLO_SLUG, LAYERHELLO_DESIGNS, LAYERHELLO_COLOURS, LAYERHELLO_STYLES, LAYERHELLO_NAME_MAX,
+  LAYERHELLO_LOGO_PRICE, LAYERHELLO_LOGO_BUCKET,
+  cardNameError, cardPalette, contrastColours, defaultLetterColour, normaliseCardName,
+  parseLayerHelloOptions, styleById,
+} from '../../supabase/functions/_shared/layerhello.js'
+
+// Shown until the product row loads; checkout always uses the database price.
+const LAUNCH_PRICE = 489
+const ORIGINAL_PRICE = 989
+const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
+
+const formatINR = (amount) =>
+  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount)
+
+const hexOf = (id) => LAYERHELLO_COLOURS.find(c => c.id === id)?.hex
+
+const FEATURES = [
+  ['Your name on the card', 'Printed layer by layer in our own lab, in the design and colours you pick.'],
+  ['Your profile behind it', 'Role, bio, your projects with links, and a persona: Professional, Founder, Creator, Freelancer or Business.'],
+  ['Tap or scan', 'Tap the card on a phone, or scan the QR code printed on it. No app needed.'],
+  ['Saved in one click', 'They save your contact and see your work straight away.'],
+  ['One-time payment', 'No yearly fee. Free shipping across India.'],
+]
+
+const choiceStyle = (selected, disabled) => ({
+  borderRadius: 12, cursor: disabled ? 'not-allowed' : 'pointer', minWidth: 0,
+  opacity: disabled ? 0.35 : 1,
+  background: selected ? 'rgba(58,111,247,0.12)' : 'rgba(255,255,255,0.03)',
+  border: selected ? '1.5px solid var(--cobalt-blue)' : '1px solid rgba(255,255,255,0.1)',
+  color: selected ? 'var(--warm-white)' : 'var(--silver-grey)', transition: 'all 0.2s',
+})
+
+const groupLabel = {
+  fontSize: '0.72rem', fontWeight: 700, color: 'var(--silver-grey)', textTransform: 'uppercase',
+  letterSpacing: '0.08em', marginBottom: '0.5rem',
+}
+
+function StepLabel({ n, children, note }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.85rem' }}>
+      <span style={{
+        width: 24, height: 24, borderRadius: '50%', background: 'var(--cobalt-blue)', color: '#fff', flexShrink: 0,
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 800,
+      }}>{n}</span>
+      <h2 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--warm-white)' }}>{children}</h2>
+      {note && <span style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)' }}>{note}</span>}
+    </div>
+  )
+}
+
+function Dot({ fill, split, size = 34 }) {
+  return (
+    <span style={{
+      width: size, height: size, borderRadius: '50%', border: '2px solid rgba(255,255,255,0.25)', flexShrink: 0,
+      background: split ? `linear-gradient(135deg, ${fill} 0 50%, ${split} 50% 100%)` : fill,
+    }} />
+  )
+}
+
+/** Row of the 4 print colours; the card's own colour is disabled. */
+function ColourRow({ value, onChange, styleId, label }) {
+  const allowed = contrastColours(styleId).map(c => c.id)
+  return (
+    <div role="radiogroup" aria-label={label} style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
+      {LAYERHELLO_COLOURS.map(c => {
+        const disabled = !allowed.includes(c.id)
+        const selected = c.id === value
+        return (
+          <button key={c.id} type="button" role="radio" aria-checked={selected} disabled={disabled}
+            title={disabled ? `${c.label} is the card colour` : c.label} onClick={() => onChange(c.id)}
+            style={{ ...choiceStyle(selected, disabled), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', padding: '0.55rem 0.4rem' }}>
+            <Dot fill={c.hex} size={20} />
+            <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>{c.label}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export default function LayerHello() {
+  const { addToCart } = useCart()
+  const [product, setProduct] = useState(null)
+  const [loadState, setLoadState] = useState('loading') // loading | ready | missing
+  const [design, setDesign] = useState('wave')
+  const [styleId, setStyleId] = useState('black-red')
+  const [letters, setLetters] = useState('white')
+  const [name, setName] = useState('')
+  const [touched, setTouched] = useState(false)
+  const [withLogo, setWithLogo] = useState(false)
+  const [logo, setLogo] = useState(null) // { file, maskUrl, path? }
+  const [logoColour, setLogoColour] = useState('white')
+  const [logoMsg, setLogoMsg] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [addError, setAddError] = useState('')
+  const [zoomed, setZoomed] = useState(null)
+  const [added, setAdded] = useState(false)
+  const fileInput = useRef(null)
+
+  useEffect(() => {
+    let current = true
+    supabase.from('products').select('*').eq('slug', LAYERHELLO_SLUG).eq('is_active', true).maybeSingle()
+      .then(({ data }) => {
+        if (!current) return
+        setProduct(data ?? null)
+        setLoadState(data ? 'ready' : 'missing')
+      })
+    return () => { current = false }
+  }, [])
+
+  // Picking a card colour that matches the letters or logo moves them to a readable colour.
+  const chooseStyle = (id) => {
+    setStyleId(id)
+    const base = styleById(id).base
+    if (letters === base) setLetters(defaultLetterColour(id))
+    if (logoColour === base) setLogoColour(defaultLetterColour(id))
+  }
+
+  const onLogoFile = async (file) => {
+    setLogoMsg('')
+    if (!file) return
+    const error = logoFileError(file)
+    if (error) { setLogoMsg(error); return }
+    try {
+      const { maskUrl } = await makeLogoMask(file)
+      setLogo({ file, maskUrl })
+      setWithLogo(true)
+    } catch (e) {
+      setLogoMsg(e.message)
+    }
+  }
+
+  const designInfo = LAYERHELLO_DESIGNS.find(d => d.id === design)
+  const style = styleById(styleId)
+  const palette = cardPalette(styleId, letters, logoColour)
+  const printedName = normaliseCardName(name)
+  const nameError = cardNameError(name)
+  const showLogo = withLogo && logo
+  const basePrice = product ? Number(product.price) : LAUNCH_PRICE
+  const price = basePrice + (showLogo ? LAYERHELLO_LOGO_PRICE : 0)
+  const originalPrice = product?.original_price ? Number(product.original_price) : ORIGINAL_PRICE
+  const offerLabel = product?.discount_label || 'Launching offer'
+
+  const handleAdd = async () => {
+    setTouched(true)
+    setAddError('')
+    if (!product) return
+    if (withLogo && !logo) { setAddError('Upload your logo, or switch the logo off.'); return }
+    const draft = { design, style: styleId, letters, name }
+    const check = parseLayerHelloOptions(draft)
+    if (check.error) { setAddError(check.error); return }
+
+    setAdding(true)
+    try {
+      let logoPath = null
+      if (showLogo) {
+        logoPath = logo.path
+        if (!logoPath) {
+          logoPath = `logos/${crypto.randomUUID()}.${EXT[logo.file.type]}`
+          const { error } = await supabase.storage.from(LAYERHELLO_LOGO_BUCKET)
+            .upload(logoPath, logo.file, { contentType: logo.file.type, upsert: false })
+          if (error) throw new Error('Your logo could not be uploaded. Please try again.')
+          setLogo(current => current && current.file === logo.file ? { ...current, path: logoPath } : current)
+        }
+      }
+      const parsed = parseLayerHelloOptions(logoPath ? { ...draft, logo: { path: logoPath, colour: logoColour } } : draft)
+      if (parsed.error) throw new Error(parsed.error)
+      const { options, summary, extra } = parsed
+      const letterLabel = LAYERHELLO_COLOURS.find(c => c.id === options.letters).label
+      addToCart({
+        ...product,
+        price: Number(product.price) + extra,
+        cartKey: [product.id, options.design, options.style, options.letters, options.name, options.logo?.path, options.logo?.colour].join('|'),
+        subtitle: `${designInfo.label} · ${style.label} · ${letterLabel} letters · ${options.name}${options.logo ? ' · with logo' : ''}`,
+        orderName: `${product.name} (${summary})`,
+        image: designInfo.photo,
+        options,
+      })
+      setAdded(true)
+      setTimeout(() => setAdded(false), 2500)
+    } catch (e) {
+      setAddError(e.message)
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  return (
+    <div style={{ paddingTop: '110px', paddingBottom: '5rem', minHeight: '100vh' }}>
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 1.5rem' }}>
+        {/* Breadcrumb */}
+        <nav aria-label="Breadcrumb" style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', marginBottom: '1.75rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <Link to="/shop" style={{ color: 'inherit' }}>Shop</Link><span>/</span>
+          <Link to="/collections/digital-products" style={{ color: 'inherit' }}>Digital Products</Link><span>/</span>
+          <span style={{ color: 'var(--warm-white)' }}>LayerHello</span>
+        </nav>
+
+        <div className="layerhello__grid">
+          {/* ── Preview column ── */}
+          <div className="layerhello__preview">
+            <div style={{
+              borderRadius: 24, padding: 'clamp(1.5rem, 4vw, 3rem)',
+              background: 'radial-gradient(circle at 30% 20%, rgba(58,111,247,0.18), transparent 60%), var(--surface-grey, #1a1a1a)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 420,
+            }}>
+              <AnimatePresence mode="wait">
+                <motion.div key={design}
+                  initial={{ opacity: 0, rotateY: -25, scale: 0.94 }} animate={{ opacity: 1, rotateY: 0, scale: 1 }}
+                  exit={{ opacity: 0, rotateY: 25, scale: 0.94 }} transition={{ duration: 0.35 }}
+                  style={{ width: design === 'stripes' ? '100%' : '62%', maxWidth: design === 'stripes' ? 460 : 300 }}>
+                  <LayerHelloCard design={design} colour={palette} name={printedName} logo={showLogo ? logo : null} />
+                </motion.div>
+              </AnimatePresence>
+            </div>
+            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', marginTop: '0.75rem', textAlign: 'center' }}>
+              Live preview. Your card is 3D printed, so the finish will look like the photos below.
+            </p>
+
+            <h3 style={{ fontSize: '0.85rem', fontWeight: 700, margin: '1.75rem 0 0.75rem', color: 'var(--warm-white)' }}>Cards from our lab</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
+              {LAYERHELLO_DESIGNS.map(d => (
+                <button key={d.id} type="button" onClick={() => setZoomed(d.photo)}
+                  style={{ padding: 0, border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, overflow: 'hidden', cursor: 'zoom-in', background: 'none', aspectRatio: '1', position: 'relative' }}>
+                  <img src={d.photo} alt={`${d.label} design, printed`} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                  <span style={{ position: 'absolute', left: 8, bottom: 8, background: 'rgba(0,0,0,0.65)', color: '#fff', fontSize: '0.65rem', fontWeight: 700, padding: '2px 8px', borderRadius: 20 }}>{d.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Options column ── */}
+          <div>
+            <span className="tag">Digital Products</span>
+            <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: 800, letterSpacing: '-0.02em', margin: '0.5rem 0 0.25rem' }}>LayerHello</h1>
+            <p style={{ color: 'var(--cobalt-blue)', fontWeight: 600, fontSize: 'var(--text-sm)', letterSpacing: '0.06em', textTransform: 'uppercase', margin: 0 }}>
+              Personalised digital card
+            </p>
+
+            {/* Price */}
+            <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.6rem', margin: '1.25rem 0 0.35rem' }}>
+              <span style={{ fontSize: '2.25rem', fontWeight: 800, color: 'var(--warm-white)' }}>{formatINR(basePrice)}</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#22c55e', letterSpacing: '0.03em' }}>[ {offerLabel} ]</span>
+              {originalPrice > basePrice && (
+                <span style={{ fontSize: '1.1rem', color: 'var(--silver-grey)', textDecoration: 'line-through' }}>{formatINR(originalPrice)}</span>
+              )}
+            </div>
+            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', margin: '0 0 1.5rem' }}>
+              Launch price for the first 100 cards. One-time payment, no yearly fee. Logo +{formatINR(LAYERHELLO_LOGO_PRICE)} per card.
+            </p>
+
+            <p style={{ color: 'var(--silver-grey)', lineHeight: 1.6, margin: '0 0 2rem' }}>
+              Your name on the card, your profile behind it. One tap shares your details and the work you are proud of,
+              so nobody has to wait while you dig through your phone.
+            </p>
+
+            {/* Step 1: design */}
+            <section style={{ marginBottom: '1.75rem' }}>
+              <StepLabel n={1}>Choose a design</StepLabel>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.6rem' }}>
+                {LAYERHELLO_DESIGNS.map(d => {
+                  const selected = d.id === design
+                  return (
+                    <button key={d.id} type="button" onClick={() => setDesign(d.id)} aria-pressed={selected} aria-label={`${d.label} design`}
+                      style={{ ...choiceStyle(selected), padding: '0.75rem 0.5rem 0.6rem', borderRadius: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                      <div style={{ height: 78, display: 'flex', alignItems: 'center' }}>
+                        <div style={{ width: d.id === 'stripes' ? 96 : 48 }}>
+                          <LayerHelloCard design={d.id} colour={palette} name={printedName} logo={showLogo ? logo : null} title={`${d.label} design`} style={{ filter: 'none' }} />
+                        </div>
+                      </div>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>{d.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+
+            {/* Step 2: card colours */}
+            <section style={{ marginBottom: '1.75rem' }}>
+              <StepLabel n={2}>Choose card colours</StepLabel>
+              {[['Single colour', 'single'], ['Multi-colour', 'multi']].map(([label, group]) => (
+                <div key={group} style={{ marginBottom: '0.85rem' }}>
+                  <div style={groupLabel}>{label}</div>
+                  <div role="radiogroup" aria-label={label} style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
+                    {LAYERHELLO_STYLES.filter(s => s.group === group).map(s => (
+                      <button key={s.id} type="button" role="radio" aria-checked={s.id === styleId} title={s.label} onClick={() => chooseStyle(s.id)}
+                        style={{ ...choiceStyle(s.id === styleId), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.45rem', padding: '0.6rem 0.4rem' }}>
+                        <Dot fill={hexOf(s.base)} split={s.accent !== s.base ? hexOf(s.accent) : null} />
+                        <span style={{ fontSize: '0.72rem', fontWeight: 600, textAlign: 'center', lineHeight: 1.2 }}>{s.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', margin: 0 }}>
+                Single colour: the design is raised in the card's own colour. Multi-colour: the design is printed in the second colour.
+              </p>
+            </section>
+
+            {/* Step 3: letter colour */}
+            <section style={{ marginBottom: '1.75rem' }}>
+              <StepLabel n={3}>Choose the letter colour</StepLabel>
+              <ColourRow value={letters} onChange={setLetters} styleId={styleId} label="Letter colour" />
+            </section>
+
+            {/* Step 4: name */}
+            <section style={{ marginBottom: '1.75rem' }}>
+              <StepLabel n={4}>Name to print on your card</StepLabel>
+              <input
+                id="layerhello-name" type="text" value={name} maxLength={LAYERHELLO_NAME_MAX + 2}
+                onChange={e => setName(e.target.value.toUpperCase().replace(/[^A-Z ]/g, ''))} onBlur={() => setTouched(true)}
+                placeholder="SANJAY PRASATH M" autoComplete="name" autoCapitalize="characters" spellCheck={false}
+                aria-invalid={touched && !!nameError} aria-describedby="layerhello-name-help"
+                style={{
+                  width: '100%', padding: '0.9rem 1rem', borderRadius: 12, fontSize: '1rem', letterSpacing: '0.06em',
+                  background: 'rgba(255,255,255,0.04)', color: 'var(--warm-white)', outline: 'none',
+                  border: touched && nameError ? '1px solid #ef4444' : '1px solid rgba(255,255,255,0.15)',
+                }}
+              />
+              <div id="layerhello-name-help" style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', fontSize: 'var(--text-xs)', marginTop: '0.4rem' }}>
+                <span style={{ color: touched && nameError ? '#ef4444' : 'var(--silver-grey)' }}>
+                  {touched && nameError ? nameError : 'Capital letters A to Z and spaces only.'}
+                </span>
+                <span style={{ color: printedName.length > LAYERHELLO_NAME_MAX ? '#ef4444' : 'var(--silver-grey)', flexShrink: 0 }}>
+                  {printedName.length}/{LAYERHELLO_NAME_MAX}
+                </span>
+              </div>
+            </section>
+
+            {/* Step 5: logo (add-on) */}
+            <section style={{ marginBottom: '1.75rem' }}>
+              <StepLabel n={5} note={`Optional · +${formatINR(LAYERHELLO_LOGO_PRICE)} per card`}>Add your logo</StepLabel>
+              <div role="radiogroup" aria-label="Logo" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                {[[false, 'No logo'], [true, `Add logo (+${formatINR(LAYERHELLO_LOGO_PRICE)})`]].map(([value, label]) => (
+                  <button key={label} type="button" role="radio" aria-checked={withLogo === value}
+                    onClick={() => { setWithLogo(value); if (value && !logo) fileInput.current?.click() }}
+                    style={{ ...choiceStyle(withLogo === value), padding: '0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <input ref={fileInput} type="file" accept={LOGO_TYPES.join(',')} hidden
+                onChange={e => { onLogoFile(e.target.files?.[0]); e.target.value = '' }} />
+              {withLogo && (
+                <div style={{ display: 'grid', gap: '0.75rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    {logo && (
+                      <span style={{ width: 56, height: 56, borderRadius: 10, background: palette.base, border: '1px solid rgba(255,255,255,0.15)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 6 }}>
+                        <span style={{
+                          width: '100%', height: '100%', background: palette.logo,
+                          WebkitMaskImage: `url(${logo.maskUrl})`, maskImage: `url(${logo.maskUrl})`,
+                          WebkitMaskSize: 'contain', maskSize: 'contain', WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
+                          WebkitMaskPosition: 'center', maskPosition: 'center',
+                        }} />
+                      </span>
+                    )}
+                    <button type="button" onClick={() => fileInput.current?.click()}
+                      style={{ ...choiceStyle(false), padding: '0.6rem 1rem', fontSize: '0.85rem', fontWeight: 700 }}>
+                      {logo ? 'Change logo' : 'Upload logo'}
+                    </button>
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)' }}>PNG, JPG or WEBP, up to 2 MB</span>
+                  </div>
+                  {logoMsg && <p style={{ color: '#ef4444', fontSize: 'var(--text-xs)', margin: 0 }}>{logoMsg}</p>}
+                  <div>
+                    <div style={groupLabel}>Logo colour</div>
+                    <ColourRow value={logoColour} onChange={setLogoColour} styleId={styleId} label="Logo colour" />
+                  </div>
+                  <p style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', margin: 0 }}>
+                    Your logo is printed in one colour. Simple, bold logos print best.
+                  </p>
+                </div>
+              )}
+            </section>
+
+            {/* Add to cart */}
+            <button type="button" className="btn btn--primary" onClick={handleAdd} disabled={loadState !== 'ready' || adding}
+              style={{ width: '100%', justifyContent: 'center', padding: '1rem', fontSize: '1rem', opacity: loadState === 'ready' ? 1 : 0.6, cursor: loadState === 'ready' && !adding ? 'pointer' : 'not-allowed' }}>
+              {loadState === 'loading' ? 'Loading…'
+                : loadState === 'missing' ? 'Orders opening soon'
+                : adding ? 'Uploading your logo…'
+                : added ? 'Added to cart ✓'
+                : `Add to Cart · ${formatINR(price)}`}
+            </button>
+            {showLogo && loadState === 'ready' && (
+              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', marginTop: '0.5rem', textAlign: 'center' }}>
+                {formatINR(basePrice)} card + {formatINR(LAYERHELLO_LOGO_PRICE)} logo
+              </p>
+            )}
+            {addError && <p role="alert" style={{ color: '#ef4444', fontSize: 'var(--text-sm)', marginTop: '0.6rem', textAlign: 'center' }}>{addError}</p>}
+            {loadState === 'missing' && (
+              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', marginTop: '0.6rem', textAlign: 'center' }}>
+                Online orders for LayerHello are not open yet. <Link to="/contact" style={{ color: 'var(--cobalt-blue)' }}>Contact us</Link> to order now.
+              </p>
+            )}
+
+            {/* What you get */}
+            <ul style={{ listStyle: 'none', padding: 0, margin: '2.25rem 0 0', display: 'grid', gap: '0.9rem' }}>
+              {FEATURES.map(([title, text]) => (
+                <li key={title} style={{ display: 'flex', gap: '0.75rem' }}>
+                  <span aria-hidden="true" style={{ color: '#22c55e', fontWeight: 800 }}>✓</span>
+                  <span style={{ fontSize: 'var(--text-sm)', color: 'var(--silver-grey)', lineHeight: 1.5 }}>
+                    <strong style={{ color: 'var(--warm-white)' }}>{title}.</strong> {text}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Photo lightbox */}
+      <AnimatePresence>
+        {zoomed && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setZoomed(null)}
+            style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', cursor: 'zoom-out' }}>
+            <img src={zoomed} alt="LayerHello card" style={{ maxWidth: '100%', maxHeight: '90vh', objectFit: 'contain', borderRadius: 8 }} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <style>{`
+        .layerhello__grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4rem); align-items: start; }
+        .layerhello__preview { position: sticky; top: 100px; }
+        @media (max-width: 860px) {
+          .layerhello__grid { grid-template-columns: minmax(0, 1fr); }
+          .layerhello__preview { position: static; }
+        }
+      `}</style>
+    </div>
+  )
+}

@@ -13,6 +13,7 @@ import Home from './pages/Home'
 import Shop from './pages/Shop'
 import Collection from './pages/Collection'
 import ProductDetails from './pages/ProductDetails'
+import LayerHello from './pages/LayerHello'
 import CartPage from './pages/CartPage'
 import Checkout from './pages/Checkout'
 import OrderConfirmation from './pages/OrderConfirmation'
@@ -61,6 +62,7 @@ function AppShell() {
         <Route path="/shop" element={<Shop />} />
         <Route path="/collections/all" element={<Navigate to="/shop" replace />} />
         <Route path="/collections/:slug" element={<Collection />} />
+        <Route path="/products/layer-hello" element={<LayerHello />} />
         <Route path="/products/:slug" element={<ProductDetails />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<Checkout />} />

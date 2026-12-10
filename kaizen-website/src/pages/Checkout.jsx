@@ -271,7 +271,7 @@ export default function Checkout() {
           orderFull:  orderId,
           name:       form.full_name,
           email:      form.email,
-          items:      items.map(i => ({ name: i.name, qty: i.quantity, price: i.price })),
+          items:      items.map(i => ({ name: i.orderName || i.name, qty: i.quantity, price: i.price })),
           total:      orderTotal,
           paymentMethod,
         }),
@@ -291,7 +291,7 @@ export default function Checkout() {
         city: form.city, state: form.state, pincode: form.pincode, country: form.country,
         company_name: showGST ? form.company_name : '', gst_number: showGST ? form.gst_number : '',
       },
-      items: cartItems.map(i => ({ id: i.id, quantity: i.quantity })),
+      items: cartItems.map(i => (i.options ? { id: i.id, quantity: i.quantity, options: i.options } : { id: i.id, quantity: i.quantity })),
       promo_code: promoApplied?.code || null,
       shipping_method: form.shipping_method,
     }
@@ -400,7 +400,7 @@ export default function Checkout() {
       const items = cartItems.map(item => ({
         order_id:         order.id,
         product_id:       item.id,
-        product_name:     item.name,
+        product_name:     item.orderName || item.name,
         price_at_purchase: Number(item.price),
         quantity:         item.quantity,
         image_url:        item.image || (Array.isArray(item.images) ? item.images[0] : '') || '',
@@ -755,7 +755,7 @@ export default function Checkout() {
               {/* Items */}
               <div style={{ padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 {cartItems.map(item => (
-                  <div key={item.id} style={{ display: 'flex', gap: '0.875rem', alignItems: 'center' }}>
+                  <div key={item.cartKey} style={{ display: 'flex', gap: '0.875rem', alignItems: 'center' }}>
                     <div style={{
                       width: 52, height: 52, borderRadius: 10, overflow: 'hidden',
                       background: 'rgba(255,255,255,0.05)', flexShrink: 0, position: 'relative',

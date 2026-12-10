@@ -36,6 +36,14 @@ const CATEGORIES = [
     gradient: 'linear-gradient(135deg, #4c1d95 0%, #6d28d9 100%)',
     border: 'rgba(124,58,237,0.3)',
   },
+  {
+    title: 'Digital Products',
+    slug: 'digital-products',
+    icon: '📇',
+    desc: 'LayerHello: your personalised digital card',
+    gradient: 'linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%)',
+    border: 'rgba(58,111,247,0.4)',
+  },
 ]
 
 export default function HomeCategories() {
@@ -47,7 +55,7 @@ export default function HomeCategories() {
         </Reveal>
         <Reveal delay={0.08}>
           <h2 style={{ fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', fontWeight: 800, marginTop: '0.5rem', marginBottom: '0.75rem', letterSpacing: '-0.02em' }}>
-            Four Collections, One Craft
+            Five Collections, One Craft
           </h2>
         </Reveal>
         <Reveal delay={0.14}>

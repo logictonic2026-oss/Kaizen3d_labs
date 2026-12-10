@@ -4,11 +4,12 @@
 // SECURITY: prices, discount, shipping and total are recomputed here from the
 // database — the amount sent by the browser is never trusted.
 import { adminClient, corsHeaders, json, requireEnv } from '../_shared/razorpay.ts'
+import { LAYERHELLO_LOGO_BUCKET, LAYERHELLO_SLUG, parseLayerHelloOptions } from '../_shared/layerhello.js'
 
 const PRIORITY_SHIPPING_FEE = 100 // ₹ — keep in sync with Checkout.jsx
 const MAX_QTY_PER_ITEM = 50
 
-type CartLine = { id: string; quantity: number }
+type CartLine = { id: string; quantity: number; options?: Record<string, unknown> }
 type Customer = {
   full_name: string; email: string; mobile: string; alt_mobile?: string
   address: string; landmark?: string; city: string; state: string; pincode: string; country?: string
@@ -47,33 +48,54 @@ Deno.serve(async (req) => {
 
     // ── Validate cart ──
     if (items.length === 0 || items.length > 50) return bad('Cart is empty or too large')
-    const qtyById = new Map<string, number>()
     for (const line of items) {
       const qty = Number(line?.quantity)
       if (!line?.id || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY_PER_ITEM) {
         return bad('Invalid cart item')
       }
-      qtyById.set(line.id, (qtyById.get(line.id) ?? 0) + qty)
     }
 
     // ── Load authoritative product prices ──
     const { data: products, error: prodErr } = await supabase
       .from('products')
-      .select('id, name, price, images, is_active')
-      .in('id', [...qtyById.keys()])
+      .select('id, slug, name, price, images, is_active')
+      .in('id', [...new Set(items.map((line) => line.id))])
     if (prodErr) throw prodErr
 
+    // Plain products with the same id merge into one line; personalised
+    // products (LayerHello) stay one line per design / colour / name.
     const productMap = new Map((products ?? []).map((p) => [p.id, p]))
+    const lines = new Map<string, { product: NonNullable<ReturnType<typeof productMap.get>>; quantity: number; summary: string; extra: number }>()
+    for (const line of items) {
+      const p = productMap.get(line.id)
+      if (!p || p.is_active === false) return bad('One or more products are no longer available. Please refresh your cart.')
+      let summary = ''
+      let extra = 0 // add-on price per unit (LayerHello logo)
+      if (p.slug === LAYERHELLO_SLUG) {
+        const parsed = parseLayerHelloOptions(line.options)
+        if (parsed.error) return bad(`${p.name}: ${parsed.error}`)
+        summary = parsed.summary
+        extra = parsed.extra
+        if (parsed.options.logo) {
+          const logoUrl = `${requireEnv('SUPABASE_URL')}/storage/v1/object/public/${LAYERHELLO_LOGO_BUCKET}/${parsed.options.logo.path}`
+          summary += ` · Logo file: ${logoUrl}`
+        }
+      }
+      const key = `${p.id}|${summary}`
+      const existing = lines.get(key)
+      if (existing) existing.quantity += Number(line.quantity)
+      else lines.set(key, { product: p, quantity: Number(line.quantity), summary, extra })
+    }
+
     const orderItems = []
     let subtotal = 0
-    for (const [id, quantity] of qtyById) {
-      const p = productMap.get(id)
-      if (!p || p.is_active === false) return bad('One or more products are no longer available. Please refresh your cart.')
-      const price = Number(p.price)
+    for (const { product: p, quantity, summary, extra } of lines.values()) {
+      if (quantity > MAX_QTY_PER_ITEM) return bad('Invalid cart item')
+      const price = Number(p.price) + extra
       subtotal += price * quantity
       orderItems.push({
         product_id: p.id,
-        product_name: p.name,
+        product_name: summary ? `${p.name} (${summary})` : p.name,
         price_at_purchase: price,
         quantity,
         image_url: Array.isArray(p.images) ? (p.images[0] ?? '') : '',

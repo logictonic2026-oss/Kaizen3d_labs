@@ -6,6 +6,11 @@ export function useCart() {
   return useContext(CartContext)
 }
 
+// Each cart line has a cartKey. For plain products it is the product id;
+// personalised products (e.g. LayerHello) pass their own key so two cards
+// with different names stay separate lines.
+const keyOf = (item) => item.cartKey ?? item.id
+
 export function CartProvider({ children }) {
   const [cartItems, setCartItems] = useState([])
   const [isCartOpen, setIsCartOpen] = useState(false)
@@ -13,25 +18,26 @@ export function CartProvider({ children }) {
   const [isTrackOrderOpen, setIsTrackOrderOpen] = useState(false)
 
   const addToCart = (product) => {
+    const cartKey = keyOf(product)
     setCartItems(prev => {
-      const existing = prev.find(item => item.id === product.id)
+      const existing = prev.find(item => item.cartKey === cartKey)
       if (existing) {
-        return prev.map(item => 
-          item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
+        return prev.map(item =>
+          item.cartKey === cartKey ? { ...item, quantity: item.quantity + 1 } : item
         )
       }
-      return [...prev, { ...product, quantity: 1 }]
+      return [...prev, { ...product, cartKey, quantity: 1 }]
     })
     setIsCartOpen(true) // Auto-open cart when adding
   }
 
-  const removeFromCart = (id) => {
-    setCartItems(prev => prev.filter(item => item.id !== id))
+  const removeFromCart = (cartKey) => {
+    setCartItems(prev => prev.filter(item => item.cartKey !== cartKey))
   }
 
-  const updateQuantity = (id, delta) => {
+  const updateQuantity = (cartKey, delta) => {
     setCartItems(prev => prev.map(item => {
-      if (item.id === id) {
+      if (item.cartKey === cartKey) {
         const newQ = item.quantity + delta
         if (newQ < 1) return item // Handle removal elsewhere or prevent 0
         return { ...item, quantity: newQ }

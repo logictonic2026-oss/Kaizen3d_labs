@@ -3,6 +3,7 @@ export const DEFAULT_CATEGORIES = [
   { slug: 'divine-idols', label: 'Divine Idols' },
   { slug: 'gifting-elements', label: 'Gifting Elements' },
   { slug: 'custom-products', label: 'Custom Products' },
+  { slug: 'digital-products', label: 'Digital Products' },
 ]
 
 export function categorySlug(name) {

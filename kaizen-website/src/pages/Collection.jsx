@@ -4,6 +4,7 @@ import { Link, useParams, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { supabase } from '../supabase'
 import { Reveal, StaggerReveal, StaggerItem } from '../components/animations'
+import { LAYERHELLO_SLUG } from '../../supabase/functions/_shared/layerhello.js'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const COLLECTIONS = {
@@ -34,6 +35,13 @@ const COLLECTIONS = {
     description: 'Have a design in mind? We bring your ideas to life with professional 3D printing. From prototypes to personalized gifts — if you can imagine it, we can print it.',
     accent:      '#7C3AED',
     gradient:    'linear-gradient(135deg, #150d24 0%, #2e1065 100%)',
+  },
+  'digital-products': {
+    label:       'Digital Products',
+    icon:        '📇',
+    description: 'Physical cards with a digital side. LayerHello is a personalised card with your name on it: one tap, or a scan of its QR code, shares your details and your work.',
+    accent:      '#3A6FF7',
+    gradient:    'linear-gradient(135deg, #0b1220 0%, #172554 100%)',
   },
   'all': {
     label:       'All Collections',
@@ -151,13 +159,31 @@ function ProductCard({ product, onZoomClick }) {
         </div>
         <p className="product-card__desc">{product.description || product.desc}</p>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-          <div className="product-card__price">{isCustom ? 'Get Quote' : formatINR(product.price)}</div>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div className="product-card__price">{isCustom ? 'Get Quote' : formatINR(product.price)}</div>
+            {!isCustom && product.original_price && Number(product.original_price) > Number(product.price) && (
+              <>
+                {product.discount_label && (
+                  <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#22c55e' }}>[ {product.discount_label} ]</span>
+                )}
+                <span style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', textDecoration: 'line-through' }}>
+                  {formatINR(product.original_price)}
+                </span>
+              </>
+            )}
+          </div>
         </div>
         {isCustom ? (
           <Link to="/custom-bulk" className="btn btn--primary"
             style={{ width: '100%', padding: '0.75rem', justifyContent: 'center', textAlign: 'center', textDecoration: 'none', display: 'flex' }}
           >
             Request Quote
+          </Link>
+        ) : product.slug === LAYERHELLO_SLUG ? (
+          <Link to="/products/layer-hello" className="btn btn--primary"
+            style={{ width: '100%', padding: '0.75rem', justifyContent: 'center', textAlign: 'center', textDecoration: 'none', display: 'flex' }}
+          >
+            Personalise →
           </Link>
         ) : (
           <button

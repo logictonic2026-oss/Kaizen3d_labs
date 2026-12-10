@@ -28,6 +28,7 @@ export default function Navbar() {
 
   const navLinks = [
     { name: 'Shop', path: '/shop' },
+    { name: 'Digital Products', path: '/collections/digital-products' },
     { name: 'Collections', path: '/shop' },
     { name: 'Custom & Bulk', path: '/custom-bulk' },
     { name: 'Design Services', path: '/design-enquiry', highlight: true },
