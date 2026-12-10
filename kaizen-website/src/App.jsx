@@ -35,6 +35,7 @@ import AdminDashboard from './pages/admin/AdminDashboard'
 import AdminProducts from './pages/admin/AdminProducts'
 import AdminProductForm from './pages/admin/AdminProductForm'
 import AdminOrders from './pages/admin/AdminOrders'
+import AdminRequests from './pages/admin/AdminRequests'
 import ResetPassword from './pages/admin/ResetPassword'
 import ProtectedRoute from './components/admin/ProtectedRoute'
 
@@ -87,6 +88,7 @@ function AppShell() {
         <Route path="/admin/products/new" element={<ProtectedRoute><AdminProductForm /></ProtectedRoute>} />
         <Route path="/admin/products/:id" element={<ProtectedRoute><AdminProductForm /></ProtectedRoute>} />
         <Route path="/admin/orders" element={<ProtectedRoute><AdminOrders /></ProtectedRoute>} />
+        <Route path="/admin/requests" element={<ProtectedRoute><AdminRequests /></ProtectedRoute>} />
       </Routes>
 
       {/* Footer only on public pages */}

@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../supabase'
 import ModelPreview from '../components/ModelPreview'
 import { PENDING_MODEL_KEY, SAVED_MODEL_KEY, readModelState, saveModelState, requestModel } from '../lib/modelGeneration'
+import { SectionLabel, Field, Spinner } from '../components/EnquiryFields'
+import { ENQUIRY_IMAGE_TYPES, sendEnquiry } from '../lib/enquiry'
 
 /* ── helpers ────────────────────────────────────────────────── */
 async function toGenerationImage(file) {
@@ -131,7 +133,7 @@ export default function DesignEnquiry() {
   const addImages = useCallback((files) => {
     const allowed = Array.from(files)
       .filter(f => {
-        if (!f.type.startsWith('image/')) return false;
+        if (!ENQUIRY_IMAGE_TYPES.includes(f.type)) return false;
         if (f.size > 5 * 1024 * 1024) {
           setErrMsg(`Image ${f.name} exceeds 5MB limit.`);
           setStatus('error');
@@ -233,35 +235,12 @@ export default function DesignEnquiry() {
         startPolling({ taskId, enquiry: payload })
 
       } else {
-        const { error } = await supabase.from('design_enquiries').insert([payload])
-        if (error) throw error
-        // Regular Enquiry flow - Send Email Notification
-        const web3Key = import.meta.env.VITE_WEB3FORMS_KEY;
-        if (web3Key) {
-          const formData = new FormData();
-          formData.append('access_key', web3Key);
-          formData.append('subject', `New Design Enquiry from ${form.name}`);
-          formData.append('from_name', "Kaizen 3D Labs");
-          formData.append('Name', form.name);
-          formData.append('Company Name', form.companyName || 'N/A');
-          formData.append('Email', form.email);
-          formData.append('Phone', form.phone);
-          formData.append('Address', form.address || 'N/A');
-          formData.append('City', form.city || 'N/A');
-          formData.append('Pincode', form.pincode || 'N/A');
-          formData.append('Country', form.country || 'N/A');
-          formData.append('Description', form.description || 'No description provided.');
-          
-          // Attach images
-          images.forEach((img, i) => {
-            formData.append(`Attachment_${i+1}`, img.file);
-          });
-
-          await fetch('https://api.web3forms.com/submit', {
-            method: 'POST',
-            body: formData
-          }).catch(e => console.error("Email send failed:", e));
-        }
+        await sendEnquiry({
+          requestType: payload.request_type,
+          subject: `New Design Enquiry from ${form.name}`,
+          fields: form,
+          images: images.map(image => image.file),
+        })
 
         setStatus('success')
         setModal('enquire')
@@ -748,46 +727,5 @@ export default function DesignEnquiry() {
         @keyframes de-spin { to { transform: rotate(360deg); } }
       `}</style>
     </div>
-  )
-}
-
-/* ── Sub-components ─────────────────────────────────────────── */
-function SectionLabel({ icon, label, sub }) {
-  return (
-    <div style={{ marginBottom: '1rem' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-        <span style={{ fontSize: '1rem' }}>{icon}</span>
-        <span style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#6B737C' }}>{label}</span>
-        <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.06)', marginLeft: '0.5rem' }} />
-      </div>
-      {sub && <p style={{ fontSize: '0.78rem', color: '#4B5563', marginLeft: '1.5rem', marginTop: '0.25rem' }}>{sub}</p>}
-    </div>
-  )
-}
-
-function Field({ label, name, type, placeholder, value, onChange, required }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-      <label htmlFor={`de-${name}`} style={{ fontSize: '0.72rem', fontWeight: 600, color: '#6B737C', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-        {label}{required && <span style={{ color: '#3A6FF7', marginLeft: 2 }}>*</span>}
-      </label>
-      <input
-        id={`de-${name}`} name={name} type={type} placeholder={placeholder} value={value} onChange={onChange} required={required}
-        style={{
-          padding: '0.75rem 1rem', borderRadius: 10, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
-          color: '#F7F6F2', fontSize: '0.9rem', outline: 'none', transition: 'border-color 0.2s', fontFamily: 'inherit', boxSizing: 'border-box', width: '100%',
-        }}
-        onFocus={e => e.target.style.borderColor = 'rgba(58,111,247,0.5)'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.08)'}
-      />
-    </div>
-  )
-}
-
-function Spinner({ size = 16 }) {
-  return (
-    <span style={{
-      width: size, height: size, border: '2px solid rgba(255,255,255,0.3)', borderTop: '2px solid #fff',
-      borderRadius: '50%', display: 'inline-block', animation: 'de-spin 0.7s linear infinite',
-    }}/>
   )
 }

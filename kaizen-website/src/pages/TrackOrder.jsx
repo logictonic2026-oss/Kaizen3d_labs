@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { Reveal } from '../components/animations'
@@ -15,49 +15,33 @@ export default function TrackOrder() {
   const initialId = searchParams.get('id') || ''
 
   const [inputId, setInputId] = useState(initialId)
+  const [email, setEmail] = useState('')
   const [order, setOrder] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    if (initialId) {
-      handleSearch(initialId)
-    }
-  }, [initialId])
-
-  const handleSearch = async (searchId) => {
-    const idToSearch = searchId || inputId.trim()
-    if (!idToSearch) return
+  // Orders are private: track_order returns an order only when its ID and email both match.
+  const handleSearch = async () => {
+    const idToSearch = inputId.trim().replace(/^#/, '')
+    const emailToSearch = email.trim()
+    if (!idToSearch || !emailToSearch) return
 
     setLoading(true)
     setError('')
     setOrder(null)
 
-    // Update URL without refreshing
     if (idToSearch !== searchParams.get('id')) {
       setSearchParams({ id: idToSearch })
     }
 
     try {
-      // Allow searching by exact ID or short ID (first 8 chars)
-      let query = supabase.from('orders').select('*, order_items(*)')
-      
-      // If it looks like a full UUID
-      if (idToSearch.length === 36 && idToSearch.includes('-')) {
-        query = query.eq('id', idToSearch)
-      } else {
-        // If it's a short ID, use like (this is less efficient but works for MVP)
-        query = query.ilike('id', `${idToSearch}%`)
-      }
-
-      const { data, error: err } = await query.limit(1).single()
-
+      const { data, error: err } = await supabase.rpc('track_order', { p_ref: idToSearch, p_email: emailToSearch })
       if (err || !data) {
-        setError('Order not found. Please check your Order ID and try again.')
+        setError('No order matches this Order ID and email. Check both (the Order ID is at least 8 characters) and try again.')
       } else {
         setOrder(data)
       }
-    } catch (err) {
+    } catch {
       setError('An error occurred. Please try again.')
     } finally {
       setLoading(false)
@@ -80,7 +64,7 @@ export default function TrackOrder() {
               Track Your Order
             </h1>
             <p style={{ color: '#94a3b8', fontSize: '1rem', margin: 0 }}>
-              Enter your Order ID to check its current status.
+              Enter your Order ID and the email you ordered with.
             </p>
           </div>
         </Reveal>
@@ -90,14 +74,30 @@ export default function TrackOrder() {
             background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
             borderRadius: 16, padding: '1.5rem', marginBottom: '2rem'
           }}>
-            <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} style={{ display: 'flex', gap: '1rem' }}>
+            <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
               <input
                 type="text"
-                placeholder="Enter Order ID (e.g. A1B2C3D4)"
+                placeholder="Order ID (e.g. A1B2C3D4)"
+                aria-label="Order ID"
                 value={inputId}
                 onChange={e => setInputId(e.target.value)}
                 style={{
-                  flex: 1, padding: '1rem 1.25rem', borderRadius: 12,
+                  flex: '1 1 200px', padding: '1rem 1.25rem', borderRadius: 12,
+                  background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
+                  color: '#e2e8f0', fontSize: '1rem', outline: 'none', fontFamily: 'inherit'
+                }}
+                onFocus={e => e.target.style.borderColor = 'rgba(59,130,246,0.6)'}
+                onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
+              />
+              <input
+                type="email"
+                placeholder="Email used for the order"
+                aria-label="Email used for the order"
+                autoComplete="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                style={{
+                  flex: '1 1 220px', padding: '1rem 1.25rem', borderRadius: 12,
                   background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
                   color: '#e2e8f0', fontSize: '1rem', outline: 'none', fontFamily: 'inherit'
                 }}
@@ -106,9 +106,9 @@ export default function TrackOrder() {
               />
               <button
                 type="submit"
-                disabled={loading || !inputId.trim()}
+                disabled={loading || !inputId.trim() || !email.trim()}
                 className="btn btn--primary"
-                style={{ padding: '0 2rem', cursor: (loading || !inputId.trim()) ? 'not-allowed' : 'pointer' }}
+                style={{ padding: '1rem 2rem', cursor: (loading || !inputId.trim() || !email.trim()) ? 'not-allowed' : 'pointer' }}
               >
                 {loading ? 'Searching...' : 'Track'}
               </button>

@@ -372,10 +372,12 @@ export default function Checkout() {
     }
 
     try {
-      // 1. Insert order
-      const { data: order, error: orderErr } = await supabase
+      // 1. Insert order. The ID is made here: visitors cannot read orders back.
+      const order = { id: crypto.randomUUID() }
+      const { error: orderErr } = await supabase
         .from('orders')
         .insert([{
+          id:               order.id,
           customer_name:    form.full_name.trim(),
           customer_email:   form.email.trim().toLowerCase(),
           customer_phone:   form.mobile.trim(),
@@ -391,8 +393,6 @@ export default function Checkout() {
           total:            total,
           status:           'pending',
         }])
-        .select()
-        .single()
 
       if (orderErr) throw orderErr
 
@@ -411,10 +411,7 @@ export default function Checkout() {
 
       // 3. Increment promo code usage
       if (promoApplied) {
-        await supabase
-          .from('promo_codes')
-          .update({ uses_count: (promoApplied.uses_count || 0) + 1 })
-          .eq('id', promoApplied.id)
+        await supabase.rpc('increment_promo_usage', { promo_code: promoApplied.code })
       }
 
       // 4. Send confirmation email via Google Apps Script (if configured)

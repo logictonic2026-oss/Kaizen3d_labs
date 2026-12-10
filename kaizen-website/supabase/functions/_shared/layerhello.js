@@ -4,7 +4,7 @@
 // choices the page offers. Plain JS so both Vite and Deno can import it.
 
 export const LAYERHELLO_SLUG = 'layer-hello'
-export const LAYERHELLO_LOGO_PRICE = 150 // ₹ per card, added on top of the card price
+export const LAYERHELLO_LOGO_PRICE = 189 // ₹ per card, added on top of the card price
 export const LAYERHELLO_LOGO_BUCKET = 'card-logos'
 
 // All cards are landscape. The logo sits above the name and fits inside 35 x 25 mm.
@@ -12,9 +12,13 @@ export const LAYERHELLO_CARD_MM = { width: 85, height: 55 }
 export const LAYERHELLO_LOGO_MAX_MM = { width: 35, height: 25 }
 
 export const LAYERHELLO_DESIGNS = [
-  { id: 'stripes', label: 'Stripes', photo: '/layerhello/design-stripes.jpg' },
-  { id: 'wave',    label: 'Wave',    photo: '/layerhello/design-wave.jpg' },
-  { id: 'line',    label: 'Line',    photo: '/layerhello/design-line.jpg' },
+  // groups = the colour groups a design comes in; groupNote explains a limited choice.
+  // Stripes are see-through openings cut through the card, so they have no colour of their own.
+  { id: 'stripes', label: 'Stripes', photo: '/layerhello/design-stripes.jpg', cutout: true, groups: ['single'],
+    groupNote: 'Stripes are see-through openings cut through the card, so Stripes cards come in a single colour.' },
+  { id: 'wave',    label: 'Wave',    photo: '/layerhello/design-wave.jpg', groups: ['multi'],
+    groupNote: 'The wave is printed in a second colour, so Wave cards come in multi-colour only.' },
+  { id: 'line',    label: 'Line',    photo: '/layerhello/design-line.jpg', groups: ['single', 'multi'] },
 ]
 
 // The only filament colours we print with.
@@ -45,6 +49,24 @@ const LOGO_PATH = /^logos\/[0-9a-f-]{36}\.(png|jpg|webp)$/
 
 const colourById = (id) => LAYERHELLO_COLOURS.find(c => c.id === id)
 export const styleById = (id) => LAYERHELLO_STYLES.find(s => s.id === id)
+const designById = (id) => LAYERHELLO_DESIGNS.find(d => d.id === id)
+
+/** Whether a design is made in a colour style. */
+export function styleFitsDesign(designId, styleId) {
+  const design = designById(designId)
+  const style = styleById(styleId)
+  return Boolean(design && style && design.groups.includes(style.group))
+}
+
+// Closest multi-colour style for each card colour (there is no red-based combination).
+const MULTI_FOR_BASE = { red: 'black-red', black: 'black-red', white: 'white-blue', blue: 'blue-white' }
+
+/** The style itself if the design is made in it, otherwise the closest style that is. */
+export function styleForDesign(designId, styleId) {
+  if (styleFitsDesign(designId, styleId)) return styleId
+  const style = styleById(styleId) ?? styleById('black-red')
+  return designById(designId)?.groups.includes('single') ? style.base : MULTI_FOR_BASE[style.base]
+}
 
 /** Colours a customer may pick for letters or a logo on this style (not the card's own colour). */
 export function contrastColours(styleId) {
@@ -99,10 +121,11 @@ export function cardNameError(raw) {
  * clean values (extra = add-on price per card), or { error }.
  */
 export function parseLayerHelloOptions(input) {
-  const design = LAYERHELLO_DESIGNS.find(d => d.id === input?.design)
+  const design = designById(input?.design)
   const style = styleById(input?.style)
   if (!design) return { error: 'Choose a card design.' }
   if (!style) return { error: 'Choose the card colours.' }
+  if (!design.groups.includes(style.group)) return { error: design.groupNote }
   const letters = contrastColours(style.id).find(c => c.id === input?.letters)
   if (!letters) return { error: 'Choose a letter colour that differs from the card.' }
   const nameError = cardNameError(input?.name)

@@ -18,11 +18,8 @@ export default function OrderConfirmation() {
     }
 
     async function fetchOrder() {
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*, order_items(*)')
-        .eq('id', orderId)
-        .single()
+      // Orders are private; get_order returns this one order (the full ID is the key).
+      const { data, error } = await supabase.rpc('get_order', { p_order_id: orderId })
 
       if (!error && data) {
         setOrder(data)

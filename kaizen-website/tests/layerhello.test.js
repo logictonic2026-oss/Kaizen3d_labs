@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   LAYERHELLO_COLOURS, LAYERHELLO_DESIGNS, LAYERHELLO_STYLES, cardNameError, cardPalette, contrastColours,
-  defaultLetterColour, normaliseCardName, parseLayerHelloOptions,
+  defaultLetterColour, normaliseCardName, parseLayerHelloOptions, styleFitsDesign, styleForDesign,
 } from '../supabase/functions/_shared/layerhello.js'
 
 const LOGO = 'logos/0f8fad5b-d9cb-469f-a165-70867728950e.png'
@@ -58,16 +58,41 @@ test('valid options produce the order line summary, without a logo', () => {
   assert.equal(result.extra, 0)
 })
 
-test('a logo adds ₹150 and its colour to the order line', () => {
+test('a logo adds ₹189 and its colour to the order line', () => {
   const result = parseLayerHelloOptions({ ...base, logo: { path: LOGO, colour: 'red' } })
-  assert.equal(result.extra, 150)
+  assert.equal(result.extra, 189)
   assert.deepEqual(result.options.logo, { path: LOGO, colour: 'red' })
-  assert.match(result.summary, /Logo in Red \(\+₹150\)$/)
+  assert.match(result.summary, /Logo in Red \(\+₹189\)$/)
 })
 
 test('logo paths outside the upload folder are refused', () => {
   for (const path of ['../secret.png', 'logos/x.png', 'logos/0f8fad5b-d9cb-469f-a165-70867728950e.svg', '']) {
     assert.match(parseLayerHelloOptions({ ...base, logo: { path, colour: 'red' } }).error, /Upload your logo/, path)
+  }
+})
+
+test('stripes are see-through, so only single-colour cards are allowed', () => {
+  assert.match(parseLayerHelloOptions({ ...base, design: 'stripes' }).error, /single colour/)
+  assert.equal(parseLayerHelloOptions({ ...base, design: 'stripes', style: 'black' }).error, undefined)
+})
+
+test('wave cards come in multi-colour only', () => {
+  for (const style of ['red', 'black', 'white', 'blue']) {
+    assert.match(parseLayerHelloOptions({ ...base, design: 'wave', style, letters: style === 'white' ? 'black' : 'white' }).error, /multi-colour only/, style)
+  }
+  assert.equal(parseLayerHelloOptions({ ...base, design: 'wave', style: 'white-blue', letters: 'black' }).error, undefined)
+})
+
+test('switching design moves to the closest style that design is made in', () => {
+  assert.equal(styleForDesign('wave', 'black'), 'black-red')
+  assert.equal(styleForDesign('wave', 'white'), 'white-blue')
+  assert.equal(styleForDesign('wave', 'blue'), 'blue-white')
+  assert.equal(styleForDesign('wave', 'red'), 'black-red')
+  assert.equal(styleForDesign('stripes', 'blue-white'), 'blue')
+  assert.equal(styleForDesign('line', 'red'), 'red')
+  assert.equal(styleForDesign('line', 'black-blue'), 'black-blue')
+  for (const d of LAYERHELLO_DESIGNS) for (const s of LAYERHELLO_STYLES) {
+    assert.ok(styleFitsDesign(d.id, styleForDesign(d.id, s.id)), `${d.id} / ${s.id}`)
   }
 })
 

@@ -5,7 +5,7 @@
 // The result is cropped to the logo and returned as a white-on-transparent PNG.
 
 export const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp']
-export const LOGO_MAX_BYTES = 2 * 1024 * 1024
+export const LOGO_MAX_BYTES = 5 * 1024 * 1024 // keep in step with the card-logos bucket limit
 const SIDE = 480
 
 function loadImage(file) {
@@ -20,7 +20,7 @@ function loadImage(file) {
 
 export function logoFileError(file) {
   if (!LOGO_TYPES.includes(file.type)) return 'Upload a PNG, JPG or WEBP image.'
-  if (file.size > LOGO_MAX_BYTES) return 'Keep the logo file under 2 MB.'
+  if (file.size > LOGO_MAX_BYTES) return 'This file is over 5 MB. Please upload a smaller logo (5 MB or less).'
   return ''
 }
 

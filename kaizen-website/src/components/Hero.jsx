@@ -2,12 +2,17 @@ import React from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { Reveal } from './animations'
+import NewLaunches from './NewLaunches'
+
+// The design-generation offer is not available yet. Set to true to show the banner again.
+const SHOW_DESIGN_OFFER = false
 
 export default function Hero() {
   return (
     <section className="hero" id="home" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '80vh', padding: '6rem 2rem 2rem' }}>
-      
-      {/* Promotional Banner */}
+
+      {/* Promotional Banner (hidden while SHOW_DESIGN_OFFER is false) */}
+      {SHOW_DESIGN_OFFER && (
       <motion.div
         initial={{ y: -20, opacity: 0, scale: 0.95 }}
         animate={{ y: 0, opacity: 1, scale: 1, backgroundPosition: ['0% 50%', '200% 50%'] }}
@@ -65,12 +70,13 @@ export default function Hero() {
           </Link>
         </div>
       </motion.div>
+      )}
 
       {/* Glow effects */}
       <div className="glow-dot glow-dot--blue" style={{ top: '10%', right: '5%', opacity: 0.6 }} />
       <div className="glow-dot glow-dot--blue" style={{ bottom: '10%', left: '5%', opacity: 0.3 }} />
 
-      <div className="container" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '3rem', alignItems: 'center' }}>
+      <div className="container" style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '3rem', alignItems: 'center' }}>
         {/* Content */}
         <div className="hero__content" style={{ textAlign: 'left', margin: 0, padding: 0 }}>
           <Reveal delay={0.1}>
@@ -112,20 +118,15 @@ export default function Hero() {
           </Reveal>
         </div>
 
-        {/* Visual – Product Image */}
+        {/* Visual – newest launches */}
         <motion.div
           className="hero__visual"
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
-          style={{ position: 'relative', width: '100%', aspectRatio: '4/5', borderRadius: '16px', overflow: 'hidden' }}
+          style={{ position: 'relative', width: '100%', maxWidth: 440, justifySelf: 'center', height: 'auto', display: 'block' }}
         >
-          <img 
-            src="/product-venkateshwara-1.jpg" 
-            alt="Lord Venkateshwara Dashboard Idol" 
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          />
-          <div style={{ position: 'absolute', inset: 0, boxShadow: 'inset 0 0 40px rgba(0,0,0,0.5)', pointerEvents: 'none' }}></div>
+          <NewLaunches />
         </motion.div>
       </div>
     </section>

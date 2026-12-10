@@ -6,6 +6,7 @@ const NAV = [
   { path: '/admin',          label: 'Dashboard',  icon: '▦' },
   { path: '/admin/products', label: 'Products',   icon: '◈' },
   { path: '/admin/orders',   label: 'Orders',     icon: '◎' },
+  { path: '/admin/requests', label: 'Requests',   icon: '✉' },
 ]
 
 const SIDEBAR_W = 240

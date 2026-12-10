@@ -1,123 +1,106 @@
-import React from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Reveal, StaggerReveal, StaggerItem } from './animations'
+import { catalogCategories } from '../categories'
+import { firstImage, loadActiveProducts } from '../lib/catalog'
 
-const CATEGORIES = [
-  {
-    title: 'Car Dashboard Idol',
-    slug: 'car-dashboard-idol',
-    icon: '🚗',
-    desc: 'A sacred companion for every journey',
-    gradient: 'linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%)',
-    border: 'rgba(59,130,246,0.3)',
-  },
-  {
-    title: 'Divine Idols',
-    slug: 'divine-idols',
-    icon: '🪔',
-    desc: 'For your home temple & sacred spaces',
-    gradient: 'linear-gradient(135deg, #92400e 0%, #b45309 100%)',
-    border: 'rgba(217,119,6,0.3)',
-  },
-  {
-    title: 'Gifting Elements',
-    slug: 'gifting-elements',
-    icon: '🎁',
-    desc: 'Unique 3D-printed gifts for every occasion',
-    gradient: 'linear-gradient(135deg, #065f46 0%, #047857 100%)',
-    border: 'rgba(5,150,105,0.3)',
-  },
-  {
-    title: 'Custom Products',
-    slug: 'custom-products',
-    icon: '⚙️',
-    desc: 'Your idea, printed to perfection',
-    gradient: 'linear-gradient(135deg, #4c1d95 0%, #6d28d9 100%)',
-    border: 'rgba(124,58,237,0.3)',
-  },
-  {
-    title: 'Digital Products',
-    slug: 'digital-products',
-    icon: '📇',
-    desc: 'LayerHello: your personalised digital card',
-    gradient: 'linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%)',
-    border: 'rgba(58,111,247,0.4)',
-  },
-]
+// Shown when a category has no product photo yet.
+const FALLBACK = {
+  'digital-products':   { image: '/layerhello/layerhello-in-use.jpg', blurb: 'Personalised cards you tap to share' },
+  'car-dashboard-idol': { image: '/product-ganesha-1.jpg',       blurb: 'A companion for every journey' },
+  'divine-idols':       { image: '/product-venkateshwara-1.jpg', blurb: 'For your home temple' },
+  'gifting-elements':   { image: '/product-kumkum-1.jpg',        blurb: 'Gifts for every occasion' },
+  'custom-products':    { image: '/organizer.png',               blurb: 'Useful prints for desk and home' },
+}
+
+const countLabel = (n) => (n === 0 ? 'Coming soon' : n === 1 ? '1 product' : `${n} products`)
+
+// Categories with products come first, the most recently stocked leading; empty ones last.
+function arrangeCategories(products) {
+  const byCategory = new Map()
+  for (const p of products) {
+    const list = byCategory.get(p.category) ?? []
+    list.push(p)
+    byCategory.set(p.category, list)
+  }
+  return catalogCategories(products.map(p => p.category))
+    .map(({ slug, label }, order) => {
+      const items = byCategory.get(slug) ?? []
+      return {
+        slug, label, order,
+        count: items.length,
+        newest: items[0]?.created_at ?? '',
+        image: items.map(firstImage).find(Boolean) ?? FALLBACK[slug]?.image ?? null,
+        blurb: FALLBACK[slug]?.blurb ?? '',
+      }
+    })
+    .sort((a, b) => (b.count > 0) - (a.count > 0) || b.newest.localeCompare(a.newest) || a.order - b.order)
+}
 
 export default function HomeCategories() {
+  const [products, setProducts] = useState([])
+
+  useEffect(() => {
+    let live = true
+    loadActiveProducts().then(list => { if (live) setProducts(list) })
+    return () => { live = false }
+  }, [])
+
+  const categories = useMemo(() => arrangeCategories(products), [products])
+
   return (
     <section style={{ padding: '5rem 1.5rem', position: 'relative' }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-        <Reveal>
-          <span className="tag">Shop by Category</span>
-        </Reveal>
-        <Reveal delay={0.08}>
-          <h2 style={{ fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', fontWeight: 800, marginTop: '0.5rem', marginBottom: '0.75rem', letterSpacing: '-0.02em' }}>
-            Five Collections, One Craft
-          </h2>
-        </Reveal>
-        <Reveal delay={0.14}>
-          <p style={{ color: 'var(--silver-grey)', fontSize: 'var(--text-base)', maxWidth: 480, marginBottom: '2.5rem' }}>
-            Explore our curated product lines — each category crafted with precision and purpose.
-          </p>
-        </Reveal>
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
+          <div>
+            <Reveal>
+              <span className="tag">Shop by category</span>
+            </Reveal>
+            <Reveal delay={0.08}>
+              <h2 style={{ fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', fontWeight: 800, margin: '0.5rem 0 0', letterSpacing: '-0.02em' }}>
+                What are you looking for?
+              </h2>
+            </Reveal>
+          </div>
+          <Reveal delay={0.12}>
+            <Link to="/shop" style={{ color: 'var(--warm-white)', fontWeight: 600, fontSize: '0.95rem', textDecoration: 'none', borderBottom: '1px solid var(--kaizen-blue)', paddingBottom: 2 }}>
+              View all products →
+            </Link>
+          </Reveal>
+        </div>
 
-        <StaggerReveal style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem' }}>
-          {CATEGORIES.map((cat) => (
+        <StaggerReveal className="home-categories__grid">
+          {categories.map(cat => (
             <StaggerItem key={cat.slug}>
-              <Link
-                to={`/collections/${cat.slug}`}
-                style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
-              >
+              <Link to={`/collections/${cat.slug}`} aria-label={`${cat.label}: ${countLabel(cat.count)}`}
+                style={{ textDecoration: 'none', color: 'inherit', display: 'block', height: '100%' }}>
                 <motion.div
-                  whileHover={{ y: -6, scale: 1.02 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+                  whileHover="hover"
+                  variants={{ hover: { y: -4, borderColor: 'rgba(58,111,247,0.6)' } }}
                   style={{
-                    background: cat.gradient,
-                    border: `1px solid ${cat.border}`,
-                    borderRadius: '20px',
-                    padding: '2rem 1.5rem',
-                    cursor: 'pointer',
-                    position: 'relative',
-                    overflow: 'hidden',
-                    minHeight: '180px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    boxShadow: '0 4px 20px rgba(0,0,0,0.2)',
-                    transition: 'box-shadow 0.3s',
+                    height: '100%', display: 'flex', flexDirection: 'column', borderRadius: 18, overflow: 'hidden',
+                    background: '#16181d', border: '1px solid rgba(255,255,255,0.08)',
                   }}
                 >
-                  {/* Decorative glow */}
-                  <div style={{
-                    position: 'absolute', top: '-20px', right: '-20px',
-                    width: '120px', height: '120px', borderRadius: '50%',
-                    background: 'rgba(255,255,255,0.08)',
-                    filter: 'blur(20px)',
-                    pointerEvents: 'none',
-                  }} />
-
-                  <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem', lineHeight: 1 }}>
-                    {cat.icon}
+                  <div style={{ aspectRatio: '1/1', overflow: 'hidden', background: 'var(--surface-grey)' }}>
+                    {cat.image && (
+                      <motion.img
+                        src={cat.image} alt="" loading="lazy"
+                        variants={{ hover: { scale: 1.06 } }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                      />
+                    )}
                   </div>
-
-                  <div>
-                    <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#fff', marginBottom: '0.35rem' }}>
-                      {cat.title}
-                    </h3>
-                    <p style={{ fontSize: 'var(--text-xs)', color: 'rgba(255,255,255,0.7)', marginBottom: '1rem', lineHeight: 1.4 }}>
-                      {cat.desc}
-                    </p>
-                    <span style={{
-                      display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
-                      fontSize: 'var(--text-xs)', fontWeight: 700,
-                      color: 'rgba(255,255,255,0.9)',
-                      textTransform: 'uppercase', letterSpacing: '0.08em',
-                    }}>
-                      Explore →
-                    </span>
+                  <div style={{ padding: '0.9rem 1rem 1rem', color: '#fff', flex: 1 }}>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: cat.count ? '#9db8ff' : 'rgba(255,255,255,0.6)' }}>
+                      {countLabel(cat.count)}
+                    </div>
+                    <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: '0.25rem 0 0.2rem', lineHeight: 1.25 }}>{cat.label}</h3>
+                    {cat.blurb && <p style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.75)', margin: 0, lineHeight: 1.4 }}>{cat.blurb}</p>}
+                    <motion.span variants={{ hover: { x: 4 } }} style={{ display: 'inline-block', marginTop: '0.6rem', fontSize: '0.85rem', fontWeight: 700 }}>
+                      Shop →
+                    </motion.span>
                   </div>
                 </motion.div>
               </Link>

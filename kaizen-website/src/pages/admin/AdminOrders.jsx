@@ -61,6 +61,28 @@ function StatusSelect({ order, onUpdated }) {
   )
 }
 
+// ── Items: personalised items carry their options (and logo link) in the name ──
+const LINK = /(https?:\/\/[^\s)]+)/g
+
+function OrderItems({ items }) {
+  if (!items?.length) return null
+  return (
+    <div style={{ marginBottom: '1.25rem' }}>
+      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.5rem' }}>Items</div>
+      {items.map(item => (
+        <div key={item.id} style={{ display: 'flex', gap: '1rem', justifyContent: 'space-between', padding: '0.6rem 0', borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: '0.85rem', color: '#cbd5e1', lineHeight: 1.5 }}>
+          <div style={{ wordBreak: 'break-word' }}>
+            {item.product_name.split(LINK).map((part, i) => (i % 2
+              ? <a key={i} href={part} target="_blank" rel="noreferrer" style={{ color: '#818cf8' }}>Open logo file</a>
+              : <span key={i}>{part}</span>))}
+          </div>
+          <div style={{ whiteSpace: 'nowrap', color: '#94a3b8' }}>{item.quantity} × {formatINR(item.price_at_purchase)}</div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // ── Expandable order row ──────────────────────────────────────────────────────
 function OrderRow({ order, onUpdated }) {
   const [open, setOpen] = useState(false)
@@ -102,6 +124,7 @@ function OrderRow({ order, onUpdated }) {
       {open && (
         <tr style={{ background: 'rgba(99,102,241,0.03)', borderBottom: '1px solid rgba(99,102,241,0.1)' }}>
           <td colSpan={6} style={{ padding: '1rem 1.25rem 1.5rem' }}>
+            <OrderItems items={order.order_items} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
               <div>
                 <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.5rem' }}>Shipping Address</div>
@@ -157,7 +180,7 @@ export default function AdminOrders() {
       setLoading(true)
       const { data } = await supabase
         .from('orders')
-        .select('*')
+        .select('*, order_items (*)')
         .order('created_at', { ascending: false })
       setOrders(data || [])
       setLoading(false)

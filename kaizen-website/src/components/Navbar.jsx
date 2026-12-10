@@ -3,6 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 
+// The design-generation service is not available yet (same as the hidden home page offer).
+// Set to true to show "Design Services" in the menu again; the page itself still exists.
+const SHOW_DESIGN_SERVICES = false
+
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -26,12 +30,11 @@ export default function Navbar() {
     return () => { document.body.style.overflow = '' }
   }, [menuOpen])
 
+  // Categories (Digital Products and the rest) are reached from Shop and the home page tiles.
   const navLinks = [
     { name: 'Shop', path: '/shop' },
-    { name: 'Digital Products', path: '/collections/digital-products' },
-    { name: 'Collections', path: '/shop' },
     { name: 'Custom & Bulk', path: '/custom-bulk' },
-    { name: 'Design Services', path: '/design-enquiry', highlight: true },
+    ...(SHOW_DESIGN_SERVICES ? [{ name: 'Design Services', path: '/design-enquiry' }] : []),
     { name: 'About', path: '/about' },
   ]
 
@@ -77,35 +80,15 @@ export default function Navbar() {
               to={link.path}
               className="navbar__link"
               id={`nav-link-${link.name.toLowerCase().replace(/ & | /g, '-')}`}
-              style={link.highlight ? {
-                display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                padding: '0.4rem 1rem', borderRadius: 8,
-                background: 'rgba(58,111,247,0.1)',
-                border: '1px solid rgba(58,111,247,0.35)',
-                color: '#3A6FF7', fontSize: '0.82rem', fontWeight: 700,
-                letterSpacing: '0.04em', whiteSpace: 'nowrap',
-              } : {}}
-              onMouseEnter={e => {
-                if (link.highlight) {
-                  e.currentTarget.style.background = 'rgba(58,111,247,0.2)';
-                  e.currentTarget.style.color = '#60a5fa';
-                }
-              }}
-              onMouseLeave={e => {
-                if (link.highlight) {
-                  e.currentTarget.style.background = 'rgba(58,111,247,0.1)';
-                  e.currentTarget.style.color = '#3A6FF7';
-                }
-              }}
             >
-              {link.highlight && <span>✦ </span>}
               {link.name}
             </Link>
           ))}
         </nav>
 
         {/* CTA and Cart — desktop */}
-        <div className="navbar__actions-desktop" style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+        {/* No inline display here: index.css hides this group on screens up to 1024px. */}
+        <div className="navbar__actions-desktop" style={{ gap: '1.25rem' }}>
           
           <form onSubmit={handleSearch} style={{ display: 'flex', alignItems: 'center', background: 'var(--surface-grey)', borderRadius: '20px', padding: '0.25rem 0.75rem' }}>
             <input 
@@ -209,9 +192,7 @@ export default function Navbar() {
                     className="navbar__mobile-link"
                     id={`nav-mobile-link-${link.name.toLowerCase().replace(/ & | /g, '-')}`}
                     onClick={() => setMenuOpen(false)}
-                    style={link.highlight ? { color: '#3A6FF7', fontWeight: 700 } : {}}
                   >
-                    {link.highlight && <span>✦ </span>}
                     {link.name}
                   </Link>
                 </motion.div>

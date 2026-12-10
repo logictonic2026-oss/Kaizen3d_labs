@@ -38,7 +38,7 @@ export default function Footer() {
           <Reveal delay={0.3}>
             <div className="footer-cta__actions">
               <motion.a
-                href="/design-enquiry"
+                href="/custom-bulk"
                 className="btn btn--primary"
                 id="footer-cta-primary"
                 whileHover={{ scale: 1.03, boxShadow: '0 8px 32px rgba(58,111,247,0.4)' }}

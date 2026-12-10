@@ -9,12 +9,12 @@ import {
   LAYERHELLO_SLUG, LAYERHELLO_DESIGNS, LAYERHELLO_COLOURS, LAYERHELLO_STYLES, LAYERHELLO_NAME_MAX,
   LAYERHELLO_LOGO_PRICE, LAYERHELLO_LOGO_BUCKET, LAYERHELLO_CARD_MM, LAYERHELLO_LOGO_MAX_MM,
   cardNameError, cardPalette, contrastColours, defaultLetterColour, normaliseCardName,
-  parseLayerHelloOptions, styleById,
+  parseLayerHelloOptions, styleById, styleForDesign,
 } from '../../supabase/functions/_shared/layerhello.js'
 
 // Shown until the product row loads; checkout always uses the database price.
 const LAUNCH_PRICE = 489
-const ORIGINAL_PRICE = 989
+const ORIGINAL_PRICE = 1089
 const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
 
 const formatINR = (amount) =>
@@ -39,7 +39,7 @@ const choiceStyle = (selected, disabled) => ({
 })
 
 const groupLabel = {
-  fontSize: '0.72rem', fontWeight: 700, color: 'var(--silver-grey)', textTransform: 'uppercase',
+  fontSize: '0.75rem', fontWeight: 700, color: 'var(--silver-grey)', textTransform: 'uppercase',
   letterSpacing: '0.08em', marginBottom: '0.5rem',
 }
 
@@ -50,8 +50,8 @@ function StepLabel({ n, children, note }) {
         width: 24, height: 24, borderRadius: '50%', background: 'var(--cobalt-blue)', color: '#fff', flexShrink: 0,
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 800,
       }}>{n}</span>
-      <h2 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--warm-white)' }}>{children}</h2>
-      {note && <span style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)' }}>{note}</span>}
+      <h2 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--warm-white)' }}>{children}</h2>
+      {note && <span style={{ fontSize: '0.85rem', color: 'var(--silver-grey)' }}>{note}</span>}
     </div>
   )
 }
@@ -78,7 +78,7 @@ function ColourRow({ value, onChange, styleId, label }) {
             title={disabled ? `${c.label} is the card colour` : c.label} onClick={() => onChange(c.id)}
             style={{ ...choiceStyle(selected, disabled), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', padding: '0.55rem 0.4rem' }}>
             <Dot fill={c.hex} size={20} />
-            <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>{c.label}</span>
+            <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{c.label}</span>
           </button>
         )
       })}
@@ -122,6 +122,13 @@ export default function LayerHello() {
     const base = styleById(id).base
     if (letters === base) setLetters(defaultLetterColour(id))
     if (logoColour === base) setLogoColour(defaultLetterColour(id))
+  }
+
+  // Stripes come in single colour only, Wave in multi-colour only: move to the closest style that fits.
+  const chooseDesign = (id) => {
+    setDesign(id)
+    const fitting = styleForDesign(id, styleId)
+    if (fitting !== styleId) chooseStyle(fitting)
   }
 
   const onLogoFile = async (file) => {
@@ -208,7 +215,7 @@ export default function LayerHello() {
           <div className="layerhello__preview">
             <div style={{
               borderRadius: 24, padding: 'clamp(1.5rem, 4vw, 3rem)',
-              background: 'radial-gradient(circle at 30% 20%, rgba(58,111,247,0.18), transparent 60%), var(--surface-grey, #1a1a1a)',
+              background: 'radial-gradient(circle at 30% 20%, rgba(58,111,247,0.18), transparent 60%), repeating-linear-gradient(45deg, rgba(255,255,255,0.07) 0 10px, transparent 10px 20px), var(--surface-grey, #1a1a1a)',
               border: '1px solid rgba(255,255,255,0.08)',
               display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 'clamp(220px, 40vw, 380px)',
             }}>
@@ -221,17 +228,17 @@ export default function LayerHello() {
                 </motion.div>
               </AnimatePresence>
             </div>
-            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', marginTop: '0.75rem', textAlign: 'center' }}>
+            <p style={{ fontSize: '0.85rem', color: 'var(--silver-grey)', marginTop: '0.75rem', textAlign: 'center' }}>
               Live preview at actual proportions: {LAYERHELLO_CARD_MM.width} × {LAYERHELLO_CARD_MM.height} mm. Your card is 3D printed, so the finish will look like the photos below.
             </p>
 
-            <h3 style={{ fontSize: '0.85rem', fontWeight: 700, margin: '1.75rem 0 0.75rem', color: 'var(--warm-white)' }}>Cards from our lab</h3>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: '1.75rem 0 0.75rem', color: 'var(--warm-white)' }}>Real products from Kaizen 3D Labs</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
               {LAYERHELLO_DESIGNS.map(d => (
                 <button key={d.id} type="button" onClick={() => setZoomed(d.photo)}
                   style={{ padding: 0, border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, overflow: 'hidden', cursor: 'zoom-in', background: 'none', aspectRatio: '1', position: 'relative' }}>
                   <img src={d.photo} alt={`${d.label} design, printed`} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                  <span style={{ position: 'absolute', left: 8, bottom: 8, background: 'rgba(0,0,0,0.65)', color: '#fff', fontSize: '0.65rem', fontWeight: 700, padding: '2px 8px', borderRadius: 20 }}>{d.label}</span>
+                  <span style={{ position: 'absolute', left: 8, bottom: 8, background: 'rgba(0,0,0,0.65)', color: '#fff', fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: 20 }}>{d.label}</span>
                 </button>
               ))}
             </div>
@@ -246,16 +253,13 @@ export default function LayerHello() {
             </p>
 
             {/* Price */}
-            <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.6rem', margin: '1.25rem 0 0.35rem' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.6rem', margin: '1.25rem 0 1.5rem' }}>
               <span style={{ fontSize: '2.25rem', fontWeight: 800, color: 'var(--warm-white)' }}>{formatINR(basePrice)}</span>
               <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#22c55e', letterSpacing: '0.03em' }}>[ {offerLabel} ]</span>
               {originalPrice > basePrice && (
                 <span style={{ fontSize: '1.1rem', color: 'var(--silver-grey)', textDecoration: 'line-through' }}>{formatINR(originalPrice)}</span>
               )}
             </div>
-            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', margin: '0 0 1.5rem' }}>
-              Launch price for the first 100 cards. One-time payment, no yearly fee. Logo +{formatINR(LAYERHELLO_LOGO_PRICE)} per card.
-            </p>
 
             <p style={{ color: 'var(--silver-grey)', lineHeight: 1.6, margin: '0 0 2rem' }}>
               Your name on the card, your profile behind it. One tap shares your details and the work you are proud of,
@@ -268,15 +272,18 @@ export default function LayerHello() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.6rem' }}>
                 {LAYERHELLO_DESIGNS.map(d => {
                   const selected = d.id === design
+                  const thumbStyle = styleForDesign(d.id, styleId)
+                  const readable = (c) => c === styleById(thumbStyle).base ? defaultLetterColour(thumbStyle) : c
+                  const thumbPalette = thumbStyle === styleId ? palette : cardPalette(thumbStyle, readable(letters), readable(logoColour))
                   return (
-                    <button key={d.id} type="button" onClick={() => setDesign(d.id)} aria-pressed={selected} aria-label={`${d.label} design`}
+                    <button key={d.id} type="button" onClick={() => chooseDesign(d.id)} aria-pressed={selected} aria-label={`${d.label} design`}
                       style={{ ...choiceStyle(selected), padding: '0.75rem 0.5rem 0.6rem', borderRadius: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
                       <div style={{ height: 78, display: 'flex', alignItems: 'center' }}>
                         <div style={{ width: 104 }}>
-                          <LayerHelloCard design={d.id} colour={palette} name={printedName} logo={showLogo ? logo : null} title={`${d.label} design`} style={{ filter: 'none' }} />
+                          <LayerHelloCard design={d.id} colour={thumbPalette} name={printedName} logo={showLogo ? logo : null} title={`${d.label} design`} style={{ filter: 'none' }} />
                         </div>
                       </div>
-                      <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>{d.label}</span>
+                      <span style={{ fontSize: '0.9rem', fontWeight: 700 }}>{d.label}</span>
                     </button>
                   )
                 })}
@@ -286,22 +293,25 @@ export default function LayerHello() {
             {/* Step 2: card colours */}
             <section style={{ marginBottom: '1.75rem' }}>
               <StepLabel n={2}>Choose card colours</StepLabel>
-              {[['Single colour', 'single'], ['Multi-colour', 'multi']].map(([label, group]) => (
+              {/* Only the colour groups this design is made in are shown. */}
+              {[['Single colour', 'single'], ['Multi-colour', 'multi']].filter(([, group]) => designInfo.groups.includes(group)).map(([label, group]) => (
                 <div key={group} style={{ marginBottom: '0.85rem' }}>
                   <div style={groupLabel}>{label}</div>
                   <div role="radiogroup" aria-label={label} style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
                     {LAYERHELLO_STYLES.filter(s => s.group === group).map(s => (
-                      <button key={s.id} type="button" role="radio" aria-checked={s.id === styleId} title={s.label} onClick={() => chooseStyle(s.id)}
+                      <button key={s.id} type="button" role="radio" aria-checked={s.id === styleId}
+                        title={s.label} onClick={() => chooseStyle(s.id)}
                         style={{ ...choiceStyle(s.id === styleId), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.45rem', padding: '0.6rem 0.4rem' }}>
                         <Dot fill={hexOf(s.base)} split={s.accent !== s.base ? hexOf(s.accent) : null} />
-                        <span style={{ fontSize: '0.72rem', fontWeight: 600, textAlign: 'center', lineHeight: 1.2 }}>{s.label}</span>
+                        <span style={{ fontSize: '0.85rem', fontWeight: 600, textAlign: 'center', lineHeight: 1.2 }}>{s.label}</span>
                       </button>
                     ))}
                   </div>
                 </div>
               ))}
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', margin: 0 }}>
-                Single colour: the design is raised in the card's own colour. Multi-colour: the design is printed in the second colour.
+              <p style={{ fontSize: '0.85rem', color: 'var(--silver-grey)', margin: 0 }}>
+                {designInfo.groupNote
+                  ?? "Single colour: the design is raised in the card's own colour. Multi-colour: the design is printed in the second colour."}
               </p>
             </section>
 
@@ -325,7 +335,7 @@ export default function LayerHello() {
                   border: touched && nameError ? '1px solid #ef4444' : '1px solid rgba(255,255,255,0.15)',
                 }}
               />
-              <div id="layerhello-name-help" style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', fontSize: 'var(--text-xs)', marginTop: '0.4rem' }}>
+              <div id="layerhello-name-help" style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', fontSize: '0.8rem', marginTop: '0.4rem' }}>
                 <span style={{ color: touched && nameError ? '#ef4444' : 'var(--silver-grey)' }}>
                   {touched && nameError ? nameError : 'Capital letters A to Z and spaces only.'}
                 </span>
@@ -342,7 +352,7 @@ export default function LayerHello() {
                 {[[false, 'No logo'], [true, `Add logo (+${formatINR(LAYERHELLO_LOGO_PRICE)})`]].map(([value, label]) => (
                   <button key={label} type="button" role="radio" aria-checked={withLogo === value}
                     onClick={() => { setWithLogo(value); if (value && !logo) fileInput.current?.click() }}
-                    style={{ ...choiceStyle(withLogo === value), padding: '0.7rem', fontSize: '0.85rem', fontWeight: 700 }}>
+                    style={{ ...choiceStyle(withLogo === value), padding: '0.7rem', fontSize: '0.9rem', fontWeight: 700 }}>
                     {label}
                   </button>
                 ))}
@@ -363,18 +373,18 @@ export default function LayerHello() {
                       </span>
                     )}
                     <button type="button" onClick={() => fileInput.current?.click()}
-                      style={{ ...choiceStyle(false), padding: '0.6rem 1rem', fontSize: '0.85rem', fontWeight: 700 }}>
+                      style={{ ...choiceStyle(false), padding: '0.6rem 1rem', fontSize: '0.9rem', fontWeight: 700 }}>
                       {logo ? 'Change logo' : 'Upload logo'}
                     </button>
-                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)' }}>PNG, JPG or WEBP, up to 2 MB</span>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--silver-grey)' }}>PNG preferred. JPG or WEBP also work. Max 5 MB.</span>
                   </div>
-                  {logoMsg && <p style={{ color: '#ef4444', fontSize: 'var(--text-xs)', margin: 0 }}>{logoMsg}</p>}
+                  {logoMsg && <p style={{ color: '#ef4444', fontSize: '0.85rem', margin: 0 }}>{logoMsg}</p>}
                   <div>
                     <div style={groupLabel}>Logo colour</div>
                     <ColourRow value={logoColour} onChange={setLogoColour} styleId={styleId} label="Logo colour" />
                   </div>
-                  <p style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', margin: 0 }}>
-                    Your logo is printed in one colour, above your name, at up to {LAYERHELLO_LOGO_MAX_MM.width} × {LAYERHELLO_LOGO_MAX_MM.height} mm. Simple, bold logos print best.
+                  <p style={{ fontSize: '0.85rem', color: 'var(--silver-grey)', margin: 0 }}>
+                    Use a logo on a plain or transparent background (a PNG works best). It is printed in one colour, above your name, at up to {LAYERHELLO_LOGO_MAX_MM.width} × {LAYERHELLO_LOGO_MAX_MM.height} mm. Simple, bold logos print best.
                   </p>
                 </div>
               )}
@@ -390,13 +400,13 @@ export default function LayerHello() {
                 : `Add to Cart · ${formatINR(price)}`}
             </button>
             {showLogo && loadState === 'ready' && (
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', marginTop: '0.5rem', textAlign: 'center' }}>
+              <p style={{ fontSize: '0.85rem', color: 'var(--silver-grey)', marginTop: '0.5rem', textAlign: 'center' }}>
                 {formatINR(basePrice)} card + {formatINR(LAYERHELLO_LOGO_PRICE)} logo
               </p>
             )}
             {addError && <p role="alert" style={{ color: '#ef4444', fontSize: 'var(--text-sm)', marginTop: '0.6rem', textAlign: 'center' }}>{addError}</p>}
             {loadState === 'missing' && (
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', marginTop: '0.6rem', textAlign: 'center' }}>
+              <p style={{ fontSize: '0.85rem', color: 'var(--silver-grey)', marginTop: '0.6rem', textAlign: 'center' }}>
                 Online orders for LayerHello are not open yet. <Link to="/contact" style={{ color: 'var(--cobalt-blue)' }}>Contact us</Link> to order now.
               </p>
             )}
@@ -406,7 +416,7 @@ export default function LayerHello() {
               {FEATURES.map(([title, text]) => (
                 <li key={title} style={{ display: 'flex', gap: '0.75rem' }}>
                   <span aria-hidden="true" style={{ color: '#22c55e', fontWeight: 800 }}>✓</span>
-                  <span style={{ fontSize: 'var(--text-sm)', color: 'var(--silver-grey)', lineHeight: 1.5 }}>
+                  <span style={{ fontSize: '0.95rem', color: 'var(--silver-grey)', lineHeight: 1.5 }}>
                     <strong style={{ color: 'var(--warm-white)' }}>{title}.</strong> {text}
                   </span>
                 </li>
