@@ -3,7 +3,9 @@
     "api/meshy.js": { "maxDuration": 60 }
   },
   "routes": [
+    { "src": "/(.*)", "has": [{ "type": "host", "value": "www.kaizen3dlabs.com" }], "status": 308, "headers": { "Location": "https://kaizen3dlabs.com/$1" } },
     { "src": "/p/(.*)", "status": 308, "headers": { "Location": "https://layerhello.kaizen3dlabs.com/p/$1" } },
+    { "src": "/setup(/.*)?", "status": 308, "headers": { "Location": "https://layerhello.kaizen3dlabs.com/setup$1" } },
     { "handle": "filesystem" },
     { "src": "/.*", "dest": "/index.html" }
   ]
