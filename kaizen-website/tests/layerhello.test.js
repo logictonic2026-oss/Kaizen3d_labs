@@ -77,3 +77,10 @@ test('unknown or missing options are refused', () => {
   assert.match(parseLayerHelloOptions({ ...base, letters: 'gold' }).error, /letter colour/)
   assert.match(parseLayerHelloOptions({ ...base, name: '' }).error, /name/)
 })
+
+test('cards are 85 x 55 mm landscape and logos fit in 35 x 25 mm', async () => {
+  const { LAYERHELLO_CARD_MM, LAYERHELLO_LOGO_MAX_MM } = await import('../supabase/functions/_shared/layerhello.js')
+  assert.deepEqual(LAYERHELLO_CARD_MM, { width: 85, height: 55 })
+  assert.deepEqual(LAYERHELLO_LOGO_MAX_MM, { width: 35, height: 25 })
+  assert.ok(LAYERHELLO_CARD_MM.width > LAYERHELLO_CARD_MM.height)
+})

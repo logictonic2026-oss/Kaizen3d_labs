@@ -9,9 +9,9 @@ const colour = (style) => cardPalette(style, defaultLetterColour(style))
 
 // Three designs, three colourways, fanned like cards in a hand.
 const FAN = [
-  { design: 'line',  colour: 'blue',       rotate: -10, x: -46, z: 1 },
-  { design: 'wave',  colour: 'black-red',  rotate: 0,   x: 0,   z: 3 },
-  { design: 'line',  colour: 'white-blue', rotate: 10,  x: 46,  z: 2 },
+  { design: 'line',    colour: 'blue',       rotate: -8, x: -28, y: -60, z: 1 },
+  { design: 'wave',    colour: 'black-red',  rotate: 0,  x: 0,   y: 0,   z: 3 },
+  { design: 'stripes', colour: 'white-blue', rotate: 8,  x: 28,  y: 60,  z: 2 },
 ]
 
 export default function DigitalProducts() {
@@ -54,10 +54,10 @@ export default function DigitalProducts() {
             {FAN.map((card, i) => (
               <motion.div key={i}
                 initial={{ opacity: 0, y: 40, rotate: 0, x: 0 }}
-                whileInView={{ opacity: 1, y: 0, rotate: card.rotate, x: `${card.x * 2.2}%` }}
+                whileInView={{ opacity: 1, y: card.y, rotate: card.rotate, x: `${card.x}%` }}
                 viewport={{ once: true, margin: '-80px' }}
                 transition={{ duration: 0.7, delay: 0.1 * i, ease: [0.16, 1, 0.3, 1] }}
-                style={{ position: 'absolute', width: 'min(170px, 28%)', zIndex: card.z }}>
+                style={{ position: 'absolute', width: 'min(300px, 62%)', zIndex: card.z }}>
                 <LayerHelloCard design={card.design} colour={colour(card.colour)} name="YOUR NAME" />
               </motion.div>
             ))}

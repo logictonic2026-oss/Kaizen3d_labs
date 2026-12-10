@@ -7,6 +7,10 @@ export const LAYERHELLO_SLUG = 'layer-hello'
 export const LAYERHELLO_LOGO_PRICE = 150 // ₹ per card, added on top of the card price
 export const LAYERHELLO_LOGO_BUCKET = 'card-logos'
 
+// All cards are landscape. The logo sits above the name and fits inside 35 x 25 mm.
+export const LAYERHELLO_CARD_MM = { width: 85, height: 55 }
+export const LAYERHELLO_LOGO_MAX_MM = { width: 35, height: 25 }
+
 export const LAYERHELLO_DESIGNS = [
   { id: 'stripes', label: 'Stripes', photo: '/layerhello/design-stripes.jpg' },
   { id: 'wave',    label: 'Wave',    photo: '/layerhello/design-wave.jpg' },

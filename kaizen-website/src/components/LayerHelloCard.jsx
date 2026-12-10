@@ -1,9 +1,18 @@
 import React, { useId } from 'react'
+import { LAYERHELLO_CARD_MM, LAYERHELLO_LOGO_MAX_MM } from '../../supabase/functions/_shared/layerhello.js'
 
-// Live SVG preview of a LayerHello card. Layouts follow the three printed
-// designs in /public/layerhello: Stripes (landscape), Wave and Line (portrait,
-// name reads top to bottom).
+// Live SVG preview of a LayerHello card, drawn to scale: 10 units = 1 mm
+// on an 85 x 55 mm landscape card. Every design keeps the same left column
+// (logo on top, name below) and puts its own artwork and the TAP mark on the right.
 
+const U = 10 // SVG units per mm
+const W = LAYERHELLO_CARD_MM.width * U   // 850
+const H = LAYERHELLO_CARD_MM.height * U  // 550
+const LOGO_W = LAYERHELLO_LOGO_MAX_MM.width * U   // 350
+const LOGO_H = LAYERHELLO_LOGO_MAX_MM.height * U  // 250
+const LEFT = 60
+const TOP = 45
+const COLUMN = 350 // room for the name, left of the artwork
 const FONT = "'Inter', 'Satoshi', system-ui, sans-serif"
 
 /** Splits a long name over two lines at the space nearest the middle. */
@@ -17,16 +26,61 @@ function splitName(name, maxPerLine) {
   return [name.slice(0, best), name.slice(best + 1)]
 }
 
-/** Largest font size (up to max) that fits the longest line into `room` px. */
-function fitSize(lines, room, max) {
-  const longest = Math.max(...lines.map(l => l.length), 1)
-  return Math.min(max, room / (longest * 0.74))
+/** Logo size inside the 35 x 25 mm box, keeping its proportions. */
+function logoSize(logo) {
+  if (!logo?.maskUrl) return null
+  const aspect = logo.width && logo.height ? logo.width / logo.height : LOGO_W / LOGO_H
+  const w = Math.min(LOGO_W, LOGO_H * aspect)
+  return { w, h: w / aspect }
 }
 
-// "TAP" with signal arcs above it, drawn around (0,0) in the unrotated frame.
-function TapMark({ colour, scale = 1 }) {
+// Customer logo, printed in one colour: the mask's shape filled with colour.logo.
+function Logo({ logo, colour, size }) {
+  const id = useId().replace(/:/g, '')
   return (
-    <g transform={`scale(${scale})`} fill="none" stroke={colour} strokeWidth="7" strokeLinecap="round">
+    <g>
+      <mask id={id}>
+        <image href={logo.maskUrl} x={LEFT} y={TOP} width={size.w} height={size.h} preserveAspectRatio="xMinYMin meet" />
+      </mask>
+      <rect x={LEFT} y={TOP} width={size.w} height={size.h} fill={colour.logo} mask={`url(#${id})`} />
+    </g>
+  )
+}
+
+/** Logo (if any) at the top left, the name below it, then a short underline. */
+function NameBlock({ name, colour, logo, bottom = H - 50 }) {
+  const lines = splitName(name, 12)
+  const longest = Math.max(...lines.map(l => l.length), 1)
+  const size0 = Math.min(46, COLUMN / (longest * 0.74))
+  const logoBox = logoSize(logo)
+  const blockHeight = (s) => lines.length * s * 1.15 + 30 // text + underline
+  let size = size0
+  let top
+  if (logoBox) {
+    top = TOP + logoBox.h + 36
+    // Shrink the name if a tall logo leaves too little room below it.
+    size = Math.max(22, Math.min(size0, (bottom - top) / (lines.length * 1.15 + 0.7)))
+  } else {
+    top = (H - blockHeight(size)) / 2
+  }
+  const firstBaseline = top + size * 0.8
+  const lastBaseline = firstBaseline + (lines.length - 1) * size * 1.15
+  return (
+    <>
+      {logoBox && <Logo logo={logo} colour={colour} size={logoBox} />}
+      {lines.map((line, i) => (
+        <text key={i} x={LEFT} y={firstBaseline + i * size * 1.15} fill={colour.text}
+          fontFamily={FONT} fontWeight="700" fontSize={size} letterSpacing="3">{line}</text>
+      ))}
+      <rect x={LEFT} y={lastBaseline + 20} width="90" height="7" rx="3.5" fill={colour.text} />
+    </>
+  )
+}
+
+// "TAP" with signal arcs above it, centred on (0,0).
+function TapMark({ colour }) {
+  return (
+    <g fill="none" stroke={colour} strokeWidth="7" strokeLinecap="round">
       <path d="M -14 -58 A 22 22 0 0 1 14 -58" />
       <path d="M -24 -72 A 36 36 0 0 1 24 -72" />
       <path d="M -34 -86 A 50 50 0 0 1 34 -86" />
@@ -36,99 +90,41 @@ function TapMark({ colour, scale = 1 }) {
   )
 }
 
-// Customer logo, printed in one colour: the mask's shape filled with colour.logo.
-// Drawn upright in a box centred on (cx, cy); rotate 90 matches the portrait cards' text.
-function Logo({ logo, colour, cx, cy, w, h, rotate = 0 }) {
-  const id = useId().replace(/:/g, '')
-  if (!logo?.maskUrl) return null
+function Stripes({ colour }) {
+  const bars = [
+    [450, 230, 70], [482, 70, 160], [514, 180, 90], [546, 110, 210],
+    [578, 50, 130], [610, 160, 50], [642, 35, 180], [674, 95, 100],
+  ]
+  return bars.map(([x, upper, lower]) => (
+    <g key={x} fill={colour.accent}>
+      <rect x={x} y="44" width="12" height={upper} rx="6" />
+      <rect x={x} y={506 - lower} width="12" height={lower} rx="6" />
+    </g>
+  ))
+}
+
+function Wave({ colour }) {
   return (
-    <g transform={`translate(${cx} ${cy}) rotate(${rotate})`}>
-      <mask id={id}>
-        <image href={logo.maskUrl} x={-w / 2} y={-h / 2} width={w} height={h} preserveAspectRatio="xMidYMid meet" />
-      </mask>
-      <rect x={-w / 2} y={-h / 2} width={w} height={h} fill={colour.logo} mask={`url(#${id})`} />
+    <g fill="none" stroke={colour.accent} strokeWidth="34" strokeLinecap="round">
+      <path d="M 480 570 C 410 400, 570 240, 470 -20" />
+      <path d="M 575 570 C 505 400, 665 240, 565 -20" />
+      <path d="M 640 -20 C 642 70, 670 110, 710 108" />
     </g>
   )
 }
 
-function Stripes({ colour, name, logo }) {
-  const lines = splitName(name, 12)
-  const size = fitSize(lines, 330, 46)
-  const top = (logo?.maskUrl ? 360 : 270) - ((lines.length - 1) * size * 1.15) / 2
-  const bars = [
-    [430, 230, 70], [462, 70, 160], [494, 180, 90], [526, 110, 210],
-    [558, 50, 130], [590, 160, 50], [622, 35, 180], [654, 95, 100],
-  ]
-  return (
-    <>
-      {lines.map((line, i) => (
-        <text key={i} x="76" y={top + i * size * 1.15} fill={colour.text}
-          fontFamily={FONT} fontWeight="700" fontSize={size} letterSpacing="3">{line}</text>
-      ))}
-      <rect x="76" y={top + (lines.length - 1) * size * 1.15 + 24} width="90" height="7" rx="3.5" fill={colour.text} />
-      {bars.map(([x, upper, lower]) => (
-        <g key={x} fill={colour.accent}>
-          <rect x={x} y="44" width="12" height={upper} rx="6" />
-          <rect x={x} y={496 - lower} width="12" height={lower} rx="6" />
-        </g>
-      ))}
-      <g transform="translate(762 330)"><TapMark colour={colour.text} scale={0.9} /></g>
-      <Logo logo={logo} colour={colour} cx={171} cy={130} w={190} h={110} />
-    </>
-  )
+function Line({ colour }) {
+  return <rect x={LEFT} y="482" width="600" height="16" rx="8" fill={colour.accent} />
 }
 
-function Wave({ colour, name, logo }) {
-  const lines = splitName(name, 12)
-  const size = fitSize(lines, 380, 46)
-  return (
-    <>
-      <rect x="128" y="64" width="8" height="96" rx="4" fill={colour.text} />
-      <g transform="translate(214 70) rotate(90)">
-        {lines.map((line, i) => (
-          <text key={i} x="0" y={i * size * 1.15} fill={colour.text}
-            fontFamily={FONT} fontWeight="700" fontSize={size} letterSpacing="4">{line}</text>
-        ))}
-      </g>
-      <g fill="none" stroke={colour.accent} strokeWidth="34" strokeLinecap="round">
-        <path d="M -20 450 C 140 380, 300 540, 560 440" />
-        <path d="M -20 545 C 140 475, 300 635, 560 535" />
-        <path d="M 560 610 C 470 612, 430 640, 432 680" />
-      </g>
-      <g transform="translate(200 762) rotate(90)"><TapMark colour={colour.text} scale={0.95} /></g>
-      <Logo logo={logo} colour={colour} cx={100} cy={712} w={180} h={100} rotate={90} />
-    </>
-  )
-}
-
-function Line({ colour, name, logo }) {
-  const size = fitSize([name], 600, 48)
-  return (
-    <>
-      <rect x="44" y="92" width="16" height="560" rx="8" fill={colour.accent} />
-      <rect x="124" y="52" width="8" height="96" rx="4" fill={colour.text} />
-      <g transform="translate(160 62) rotate(90)">
-        <text x="0" y="0" fill={colour.text} fontFamily={FONT} fontWeight="700"
-          fontSize={size} letterSpacing="4">{name}</text>
-      </g>
-      <g transform="translate(200 762) rotate(90)"><TapMark colour={colour.text} scale={0.95} /></g>
-      <Logo logo={logo} colour={colour} cx={405} cy={210} w={230} h={140} rotate={90} />
-    </>
-  )
-}
-
-const LAYOUTS = {
-  stripes: { Body: Stripes, width: 856, height: 540 },
-  wave:    { Body: Wave,    width: 540, height: 856 },
-  line:    { Body: Line,    width: 540, height: 856 },
-}
+const ARTWORK = { stripes: Stripes, wave: Wave, line: Line }
 
 export default function LayerHelloCard({ design = 'wave', colour, name, logo, style, title }) {
   const sheenId = useId().replace(/:/g, '')
-  const { Body, width, height } = LAYOUTS[design] ?? LAYOUTS.wave
+  const Artwork = ARTWORK[design] ?? Wave
   const shown = name?.trim() ? name : 'YOUR NAME'
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title ?? `LayerHello card preview: ${shown}`}
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title ?? `LayerHello card preview: ${shown}`}
       style={{ display: 'block', width: '100%', height: 'auto', filter: 'drop-shadow(0 18px 30px rgba(0,0,0,0.45))', ...style }}>
       <defs>
         <linearGradient id={sheenId} x1="0" y1="0" x2="1" y2="1">
@@ -136,14 +132,16 @@ export default function LayerHelloCard({ design = 'wave', colour, name, logo, st
           <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
           <stop offset="1" stopColor="#000" stopOpacity="0.12" />
         </linearGradient>
-        <clipPath id={`${sheenId}-clip`}><rect width={width} height={height} rx="34" /></clipPath>
+        <clipPath id={`${sheenId}-clip`}><rect width={W} height={H} rx="34" /></clipPath>
       </defs>
       <g clipPath={`url(#${sheenId}-clip)`}>
-        <rect width={width} height={height} fill={colour.base} />
-        <Body colour={colour} name={shown} logo={logo} />
-        <rect width={width} height={height} fill={`url(#${sheenId})`} />
+        <rect width={W} height={H} fill={colour.base} />
+        <Artwork colour={colour} />
+        <NameBlock name={shown} colour={colour} logo={logo} bottom={design === 'line' ? 455 : H - 50} />
+        <g transform="translate(770 330) scale(0.9)"><TapMark colour={colour.text} /></g>
+        <rect width={W} height={H} fill={`url(#${sheenId})`} />
       </g>
-      <rect x="1" y="1" width={width - 2} height={height - 2} rx="33" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="2" />
+      <rect x="1" y="1" width={W - 2} height={H - 2} rx="33" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="2" />
     </svg>
   )
 }

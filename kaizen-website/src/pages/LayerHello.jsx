@@ -7,7 +7,7 @@ import LayerHelloCard from '../components/LayerHelloCard'
 import { LOGO_TYPES, logoFileError, makeLogoMask } from '../lib/logoMask'
 import {
   LAYERHELLO_SLUG, LAYERHELLO_DESIGNS, LAYERHELLO_COLOURS, LAYERHELLO_STYLES, LAYERHELLO_NAME_MAX,
-  LAYERHELLO_LOGO_PRICE, LAYERHELLO_LOGO_BUCKET,
+  LAYERHELLO_LOGO_PRICE, LAYERHELLO_LOGO_BUCKET, LAYERHELLO_CARD_MM, LAYERHELLO_LOGO_MAX_MM,
   cardNameError, cardPalette, contrastColours, defaultLetterColour, normaliseCardName,
   parseLayerHelloOptions, styleById,
 } from '../../supabase/functions/_shared/layerhello.js'
@@ -96,7 +96,7 @@ export default function LayerHello() {
   const [name, setName] = useState('')
   const [touched, setTouched] = useState(false)
   const [withLogo, setWithLogo] = useState(false)
-  const [logo, setLogo] = useState(null) // { file, maskUrl, path? }
+  const [logo, setLogo] = useState(null) // { file, maskUrl, width, height, path? }
   const [logoColour, setLogoColour] = useState('white')
   const [logoMsg, setLogoMsg] = useState('')
   const [adding, setAdding] = useState(false)
@@ -130,8 +130,8 @@ export default function LayerHello() {
     const error = logoFileError(file)
     if (error) { setLogoMsg(error); return }
     try {
-      const { maskUrl } = await makeLogoMask(file)
-      setLogo({ file, maskUrl })
+      const { maskUrl, width, height } = await makeLogoMask(file)
+      setLogo({ file, maskUrl, width, height })
       setWithLogo(true)
     } catch (e) {
       setLogoMsg(e.message)
@@ -210,19 +210,19 @@ export default function LayerHello() {
               borderRadius: 24, padding: 'clamp(1.5rem, 4vw, 3rem)',
               background: 'radial-gradient(circle at 30% 20%, rgba(58,111,247,0.18), transparent 60%), var(--surface-grey, #1a1a1a)',
               border: '1px solid rgba(255,255,255,0.08)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 420,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 'clamp(220px, 40vw, 380px)',
             }}>
               <AnimatePresence mode="wait">
                 <motion.div key={design}
                   initial={{ opacity: 0, rotateY: -25, scale: 0.94 }} animate={{ opacity: 1, rotateY: 0, scale: 1 }}
                   exit={{ opacity: 0, rotateY: 25, scale: 0.94 }} transition={{ duration: 0.35 }}
-                  style={{ width: design === 'stripes' ? '100%' : '62%', maxWidth: design === 'stripes' ? 460 : 300 }}>
+                  style={{ width: '100%', maxWidth: 460 }}>
                   <LayerHelloCard design={design} colour={palette} name={printedName} logo={showLogo ? logo : null} />
                 </motion.div>
               </AnimatePresence>
             </div>
             <p style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', marginTop: '0.75rem', textAlign: 'center' }}>
-              Live preview. Your card is 3D printed, so the finish will look like the photos below.
+              Live preview at actual proportions: {LAYERHELLO_CARD_MM.width} × {LAYERHELLO_CARD_MM.height} mm. Your card is 3D printed, so the finish will look like the photos below.
             </p>
 
             <h3 style={{ fontSize: '0.85rem', fontWeight: 700, margin: '1.75rem 0 0.75rem', color: 'var(--warm-white)' }}>Cards from our lab</h3>
@@ -272,7 +272,7 @@ export default function LayerHello() {
                     <button key={d.id} type="button" onClick={() => setDesign(d.id)} aria-pressed={selected} aria-label={`${d.label} design`}
                       style={{ ...choiceStyle(selected), padding: '0.75rem 0.5rem 0.6rem', borderRadius: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
                       <div style={{ height: 78, display: 'flex', alignItems: 'center' }}>
-                        <div style={{ width: d.id === 'stripes' ? 96 : 48 }}>
+                        <div style={{ width: 104 }}>
                           <LayerHelloCard design={d.id} colour={palette} name={printedName} logo={showLogo ? logo : null} title={`${d.label} design`} style={{ filter: 'none' }} />
                         </div>
                       </div>
@@ -374,7 +374,7 @@ export default function LayerHello() {
                     <ColourRow value={logoColour} onChange={setLogoColour} styleId={styleId} label="Logo colour" />
                   </div>
                   <p style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', margin: 0 }}>
-                    Your logo is printed in one colour. Simple, bold logos print best.
+                    Your logo is printed in one colour, above your name, at up to {LAYERHELLO_LOGO_MAX_MM.width} × {LAYERHELLO_LOGO_MAX_MM.height} mm. Simple, bold logos print best.
                   </p>
                 </div>
               )}
