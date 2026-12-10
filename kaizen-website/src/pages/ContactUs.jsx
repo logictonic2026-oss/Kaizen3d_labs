@@ -3,9 +3,9 @@ import React, { useState } from 'react'
 const META = {
   business: 'Kaizen 3D Labs',
   email: 'orders@kaizen3dlabs.com',
-  phone: '+91 79040 01514',
-  whatsapp: '917904001514',
-  instagram: 'https://instagram.com/kaizen3dlabs',
+  phone: '+91 73391 73312',
+  whatsapp: '917339173312',
+  instagram: 'https://www.instagram.com/kaizen3d_labs/',
   // ⚠ TODO: Replace with your full registered physical address before Razorpay onboarding
   address: '[Your Registered Address Here],\nHosur, Tamil Nadu – [Pincode],\nIndia',
   // ⚠ TODO: Replace with grievance officer name

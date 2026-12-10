@@ -13,7 +13,7 @@ import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 const SHOP = {
   name: 'Kaizen 3D Labs',
   address: 'Hosur, Tamil Nadu, India',
-  phone: '+91 79040 01514',
+  phone: '+91 73391 73312',
 }
 
 type Item = { product_name: string; quantity: number; price_at_purchase: number }

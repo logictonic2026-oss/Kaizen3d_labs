@@ -7,6 +7,7 @@ import { CartProvider } from './context/CartContext'
 import { AuthProvider } from './context/AuthContext'
 import CartDrawer from './components/CartDrawer'
 import ScrollToTop from './components/ScrollToTop'
+import { useSeo } from './seo/useSeo'
 
 // Public Pages
 import Home from './pages/Home'
@@ -44,9 +45,12 @@ import ProtectedRoute from './components/admin/ProtectedRoute'
 // ── App Shell — conditionally shows public layout vs admin layout ─────────────
 function AppShell() {
   const location = useLocation()
+  useSeo(location.pathname)
   const isAdmin  = location.pathname.startsWith('/admin')
   // Admin pages and the printable invoice have no public navbar/footer
   const plain    = isAdmin || location.pathname === '/invoice'
+  // No "Start your project" sales section while a customer is paying
+  const quietFooter = ['/checkout', '/order-confirmation'].includes(location.pathname)
 
   return (
     <>
@@ -99,7 +103,7 @@ function AppShell() {
       </Routes>
 
       {/* Footer only on public pages */}
-      {!plain && <Footer />}
+      {!plain && <Footer showCta={!quietFooter} />}
     </>
   )
 }

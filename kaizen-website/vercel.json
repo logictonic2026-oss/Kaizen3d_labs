@@ -7,6 +7,8 @@
     { "src": "/p/(.*)", "status": 308, "headers": { "Location": "https://layerhello.kaizen3dlabs.com/p/$1" } },
     { "src": "/setup(/.*)?", "status": 308, "headers": { "Location": "https://layerhello.kaizen3dlabs.com/setup$1" } },
     { "handle": "filesystem" },
-    { "src": "/.*", "dest": "/index.html" }
+    { "src": "/(shop|custom-bulk|about|contact|terms|privacy|refund|shipping|products/layer-hello|collections/(?:car-dashboard-idol|divine-idols|gifting-elements|custom-products|digital-products))/?", "dest": "/$1/index.html" },
+    { "src": "/(?:cart|checkout|order-confirmation|track-order|invoice|design-enquiry|collections/[^/]+|products/[^/]+|admin(?:/.*)?)/?", "dest": "/index.html" },
+    { "src": "/.*", "status": 404, "dest": "/index.html" }
   ]
 }

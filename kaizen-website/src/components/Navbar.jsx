@@ -30,8 +30,9 @@ export default function Navbar() {
     return () => { document.body.style.overflow = '' }
   }, [menuOpen])
 
-  // Categories (Digital Products and the rest) are reached from Shop and the home page tiles.
+  // LayerHello is the flagship, so it has its own link; other categories are reached from Shop and the home page tiles.
   const navLinks = [
+    { name: 'LayerHello', path: '/products/layer-hello' },
     { name: 'Shop', path: '/shop' },
     { name: 'Custom & Bulk', path: '/custom-bulk' },
     ...(SHOW_DESIGN_SERVICES ? [{ name: 'Design Services', path: '/design-enquiry' }] : []),

@@ -7,7 +7,7 @@ import { customerItemName, formatINR, orderRef } from '../lib/orderText'
 const SHOP = {
   name: 'Kaizen 3D Labs',
   address: 'Hosur, Tamil Nadu, India',
-  phone: '+91 79040 01514',
+  phone: '+91 73391 73312',
   site: 'kaizen3dlabs.com',
 }
 

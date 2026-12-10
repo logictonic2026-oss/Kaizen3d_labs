@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
+Disallow: /order-confirmation
+Disallow: /invoice
+Disallow: /track-order
+
+Sitemap: https://kaizen3dlabs.com/sitemap.xml

@@ -3,7 +3,7 @@ import React from 'react'
 const META = {
   business: 'Kaizen 3D Labs',
   email: 'orders@kaizen3dlabs.com',
-  phone: '+91 79040 01514',
+  phone: '+91 73391 73312',
   city: 'Hosur, Tamil Nadu, India',
   lastUpdated: 'September 2025',
 }

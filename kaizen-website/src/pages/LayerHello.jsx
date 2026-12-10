@@ -11,10 +11,13 @@ import {
   cardNameError, cardPalette, contrastColours, defaultLetterColour, normaliseCardName,
   parseLayerHelloOptions, styleById, styleForDesign,
 } from '../../supabase/functions/_shared/layerhello.js'
+import {
+  LAYERHELLO_LAUNCH_PRICE, LAYERHELLO_ORIGINAL_PRICE, LAYERHELLO_STEPS, LAYERHELLO_AUDIENCE, LAYERHELLO_FAQ,
+} from '../seo/config'
 
 // Shown until the product row loads; checkout always uses the database price.
-const LAUNCH_PRICE = 489
-const ORIGINAL_PRICE = 1089
+const LAUNCH_PRICE = LAYERHELLO_LAUNCH_PRICE
+const ORIGINAL_PRICE = LAYERHELLO_ORIGINAL_PRICE
 const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
 
 const formatINR = (amount) =>
@@ -237,7 +240,7 @@ export default function LayerHello() {
               {LAYERHELLO_DESIGNS.map(d => (
                 <button key={d.id} type="button" onClick={() => setZoomed(d.photo)}
                   style={{ padding: 0, border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, overflow: 'hidden', cursor: 'zoom-in', background: 'none', aspectRatio: '1', position: 'relative' }}>
-                  <img src={d.photo} alt={`${d.label} design, printed`} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                  <img src={d.photo} alt={`LayerHello ${d.label} design NFC visiting card, 3D printed`} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                   <span style={{ position: 'absolute', left: 8, bottom: 8, background: 'rgba(0,0,0,0.65)', color: '#fff', fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: 20 }}>{d.label}</span>
                 </button>
               ))}
@@ -247,10 +250,12 @@ export default function LayerHello() {
           {/* ── Options column ── */}
           <div>
             <span className="tag">Digital Products</span>
-            <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: 800, letterSpacing: '-0.02em', margin: '0.5rem 0 0.25rem' }}>LayerHello</h1>
-            <p style={{ color: 'var(--cobalt-blue)', fontWeight: 600, fontSize: 'var(--text-sm)', letterSpacing: '0.06em', textTransform: 'uppercase', margin: 0 }}>
-              Personalised digital card
-            </p>
+            <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: 800, letterSpacing: '-0.02em', margin: '0.5rem 0 0' }}>
+              LayerHello
+              <span style={{ display: 'block', color: 'var(--cobalt-blue)', fontWeight: 600, fontSize: 'var(--text-sm)', letterSpacing: '0.06em', textTransform: 'uppercase', marginTop: '0.25rem' }}>
+                Personalised digital visiting card
+              </span>
+            </h1>
 
             {/* Price */}
             <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.6rem', margin: '1.25rem 0 1.5rem' }}>
@@ -426,12 +431,50 @@ export default function LayerHello() {
         </div>
       </div>
 
+      {/* About the card: how it works, who it is for, questions */}
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '4.5rem 1.5rem 0', display: 'grid', gap: '4rem' }}>
+        <section aria-labelledby="lh-how">
+          <h2 id="lh-how" className="layerhello__h2">How it works</h2>
+          <ol className="layerhello__steps">
+            {LAYERHELLO_STEPS.map(([title, text], i) => (
+              <li key={title}>
+                <span className="layerhello__num" aria-hidden="true">{i + 1}</span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section aria-labelledby="lh-for">
+          <h2 id="lh-for" className="layerhello__h2">One card, the profile that fits you</h2>
+          <p className="layerhello__lead">Pick the profile type that fits how you work. Switch it any time; the card stays the same.</p>
+          <ul className="layerhello__audience">
+            {LAYERHELLO_AUDIENCE.map(([title, text]) => (
+              <li key={title}><h3>{title}</h3><p>{text}</p></li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="lh-faq">
+          <h2 id="lh-faq" className="layerhello__h2">Questions</h2>
+          <div className="layerhello__faq">
+            {LAYERHELLO_FAQ.map(([q, a, link]) => (
+              <details key={q}>
+                <summary>{q}</summary>
+                <p>{a}{link && <> <Link to={link[1]}>{link[0]}</Link></>}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </div>
+
       {/* Photo lightbox */}
       <AnimatePresence>
         {zoomed && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setZoomed(null)}
             style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', cursor: 'zoom-out' }}>
-            <img src={zoomed} alt="LayerHello card" style={{ maxWidth: '100%', maxHeight: '90vh', objectFit: 'contain', borderRadius: 8 }} />
+            <img src={zoomed} alt="LayerHello personalised NFC visiting card" style={{ maxWidth: '100%', maxHeight: '90vh', objectFit: 'contain', borderRadius: 8 }} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -439,9 +482,24 @@ export default function LayerHello() {
       <style>{`
         .layerhello__grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4rem); align-items: start; }
         .layerhello__preview { position: sticky; top: 100px; }
+        .layerhello__h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; letter-spacing: -0.02em; margin: 0 0 1.25rem; color: var(--warm-white); }
+        .layerhello__lead { color: var(--silver-grey); margin: -0.5rem 0 1.25rem; }
+        .layerhello__steps, .layerhello__audience { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
+        .layerhello__steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .layerhello__audience { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+        .layerhello__steps li, .layerhello__audience li { padding: 1.25rem; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); }
+        .layerhello__steps h3, .layerhello__audience h3 { font-size: 1.05rem; font-weight: 700; margin: 0 0 0.4rem; color: var(--warm-white); }
+        .layerhello__steps p, .layerhello__audience p { font-size: 0.95rem; line-height: 1.55; margin: 0; color: var(--silver-grey); }
+        .layerhello__num { width: 28px; height: 28px; border-radius: 50%; background: var(--cobalt-blue); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; margin-bottom: 0.75rem; }
+        .layerhello__faq { display: grid; gap: 0.6rem; max-width: 860px; }
+        .layerhello__faq details { border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); padding: 0 1.25rem; }
+        .layerhello__faq summary { cursor: pointer; padding: 1rem 0; font-weight: 700; color: var(--warm-white); }
+        .layerhello__faq details p { margin: 0 0 1rem; color: var(--silver-grey); line-height: 1.6; }
+        .layerhello__faq a { color: var(--cobalt-blue); }
         @media (max-width: 860px) {
           .layerhello__grid { grid-template-columns: minmax(0, 1fr); }
           .layerhello__preview { position: static; }
+          .layerhello__steps { grid-template-columns: minmax(0, 1fr); }
         }
       `}</style>
     </div>

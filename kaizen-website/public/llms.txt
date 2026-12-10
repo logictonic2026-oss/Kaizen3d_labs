@@ -1,0 +1,23 @@
+# Kaizen 3D Labs
+
+> Kaizen 3D Labs is a 3D design and printing studio in Hosur, Tamil Nadu, India. It makes LayerHello, a personalised NFC visiting card, and sells 3D printed idols, gifts and custom prints with free shipping across India.
+
+## LayerHello personalised NFC visiting card
+
+- [LayerHello product page](https://kaizen3dlabs.com/products/layer-hello): a 3D printed card with your name on it, an NFC chip inside and a QR code printed on it. A tap or a scan opens your profile in the browser (no app): role, bio, contact, and your projects with links. Profile types: Professional, Founder, Creator, Freelancer, Business. One-time payment, no yearly fee. Launch price ₹489 for the first 100 customers, then ₹1089; logo add-on ₹189 per card; free shipping across India.
+- [Cards for teams and events](https://kaizen3dlabs.com/custom-bulk): bulk and corporate LayerHello orders on request.
+
+## Shop
+
+- [All products](https://kaizen3dlabs.com/shop)
+- [Car dashboard idols](https://kaizen3dlabs.com/collections/car-dashboard-idol)
+- [Divine idols](https://kaizen3dlabs.com/collections/divine-idols)
+- [Gifting elements](https://kaizen3dlabs.com/collections/gifting-elements)
+- [Custom products](https://kaizen3dlabs.com/collections/custom-products)
+
+## Company
+
+- [About](https://kaizen3dlabs.com/about)
+- [Contact](https://kaizen3dlabs.com/contact)
+- [Shipping policy](https://kaizen3dlabs.com/shipping)
+- [Refund policy](https://kaizen3dlabs.com/refund)
