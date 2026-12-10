@@ -531,9 +531,9 @@ export default function DesignEnquiry() {
           <SectionLabel icon="👤" label="Personal Details" />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '1rem', marginBottom: '2rem' }}>
             <Field label="Company Name" name="companyName" type="text" placeholder="Your Company" value={form.companyName} onChange={change} />
-            <Field label="User Name" name="name" type="text" placeholder="e.g. Arjun Sharma" value={form.name} onChange={change} required />
+            <Field label="User Name" name="name" type="text" placeholder="Your full name" value={form.name} onChange={change} required />
             <Field label="Personal / Organisation Mail" name="email" type="email" placeholder="you@example.com" value={form.email} onChange={change} required />
-            <Field label="Mobile Number" name="phone" type="tel" placeholder="+91 98765 43210" value={form.phone} onChange={change} required />
+            <Field label="Mobile Number" name="phone" type="tel" placeholder="+91 XXXXX XXXXX" value={form.phone} onChange={change} required />
           </div>
 
           {/* ── Place Details ── */}

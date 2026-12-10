@@ -1,5 +1,6 @@
 import React from 'react'
 import { motion } from 'framer-motion'
+import { Link } from 'react-router-dom'
 import { Reveal, StaggerReveal, StaggerItem } from './animations'
 
 const capabilities = [
@@ -94,12 +95,12 @@ export default function Capabilities() {
             </Reveal>
           </div>
           <Reveal delay={0.2}>
-            <a href="#quote" className="btn btn--ghost" id="capabilities-cta">
+            <Link to="/custom-bulk" className="btn btn--ghost" id="capabilities-cta">
               Get Started
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                 <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
-            </a>
+            </Link>
           </Reveal>
         </div>
 

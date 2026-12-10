@@ -201,10 +201,10 @@ export default function CustomBulk() {
 
                 <SectionLabel icon="👤" label="Your details" />
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '1rem', marginBottom: '2rem' }}>
-                  <Field label="Name" name="name" type="text" placeholder="e.g. Arjun Sharma" value={form.name} onChange={change} required autoComplete="name" />
+                  <Field label="Name" name="name" type="text" placeholder="Your full name" value={form.name} onChange={change} required autoComplete="name" />
                   <Field label="Company (optional)" name="companyName" type="text" placeholder="Your company" value={form.companyName} onChange={change} autoComplete="organization" />
                   <Field label="Email" name="email" type="email" placeholder="you@example.com" value={form.email} onChange={change} required autoComplete="email" />
-                  <Field label="Mobile number" name="phone" type="tel" placeholder="+91 98765 43210" value={form.phone} onChange={change} required autoComplete="tel" />
+                  <Field label="Mobile number" name="phone" type="tel" placeholder="+91 XXXXX XXXXX" value={form.phone} onChange={change} required autoComplete="tel" />
                 </div>
 
                 <SectionLabel icon="📍" label="Delivery location" />

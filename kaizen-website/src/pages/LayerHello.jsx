@@ -327,7 +327,7 @@ export default function LayerHello() {
               <input
                 id="layerhello-name" type="text" value={name} maxLength={LAYERHELLO_NAME_MAX + 2}
                 onChange={e => setName(e.target.value.toUpperCase().replace(/[^A-Z ]/g, ''))} onBlur={() => setTouched(true)}
-                placeholder="SANJAY PRASATH M" autoComplete="name" autoCapitalize="characters" spellCheck={false}
+                placeholder="YOUR NAME" autoComplete="name" autoCapitalize="characters" spellCheck={false}
                 aria-invalid={touched && !!nameError} aria-describedby="layerhello-name-help"
                 style={{
                   width: '100%', padding: '0.9rem 1rem', borderRadius: 12, fontSize: '1rem', letterSpacing: '0.06em',

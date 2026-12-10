@@ -18,6 +18,8 @@ import CartPage from './pages/CartPage'
 import Checkout from './pages/Checkout'
 import OrderConfirmation from './pages/OrderConfirmation'
 import TrackOrder from './pages/TrackOrder'
+import Invoice from './pages/Invoice'
+import NotFound from './pages/NotFound'
 import CustomBulk from './pages/CustomBulk'
 import About from './pages/About'
 import DesignEnquiry from './pages/DesignEnquiry'
@@ -43,14 +45,16 @@ import ProtectedRoute from './components/admin/ProtectedRoute'
 function AppShell() {
   const location = useLocation()
   const isAdmin  = location.pathname.startsWith('/admin')
+  // Admin pages and the printable invoice have no public navbar/footer
+  const plain    = isAdmin || location.pathname === '/invoice'
 
   return (
     <>
       {/* Grid background only on public pages */}
-      {!isAdmin && <div className="bg-grid" aria-hidden="true" />}
+      {!plain && <div className="bg-grid" aria-hidden="true" />}
 
       {/* Public layout overlays */}
-      {!isAdmin && (
+      {!plain && (
         <>
           <CartDrawer />
           <Navbar />
@@ -69,6 +73,7 @@ function AppShell() {
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/order-confirmation" element={<OrderConfirmation />} />
         <Route path="/track-order" element={<TrackOrder />} />
+        <Route path="/invoice" element={<Invoice />} />
         <Route path="/custom-bulk" element={<CustomBulk />} />
         <Route path="/about" element={<About />} />
         <Route path="/design-enquiry" element={<DesignEnquiry />} />
@@ -89,10 +94,12 @@ function AppShell() {
         <Route path="/admin/products/:id" element={<ProtectedRoute><AdminProductForm /></ProtectedRoute>} />
         <Route path="/admin/orders" element={<ProtectedRoute><AdminOrders /></ProtectedRoute>} />
         <Route path="/admin/requests" element={<ProtectedRoute><AdminRequests /></ProtectedRoute>} />
+
+        <Route path="*" element={<NotFound />} />
       </Routes>
 
       {/* Footer only on public pages */}
-      {!isAdmin && <Footer />}
+      {!plain && <Footer />}
     </>
   )
 }

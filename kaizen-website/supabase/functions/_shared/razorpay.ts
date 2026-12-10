@@ -1,5 +1,6 @@
 // Shared helpers for the Razorpay Edge Functions (Deno runtime).
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { sendOrderEmailsInBackground } from './orderEmails.ts'
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -47,7 +48,7 @@ export function safeEqual(a: string, b: string): boolean {
 
 /**
  * Marks an order as paid exactly once (idempotent — safe to call from both the
- * verify endpoint and the webhook). Increments promo usage only on the first transition.
+ * verify endpoint and the webhook). Promo usage and order emails happen only on the first transition.
  */
 export async function markOrderPaid(
   supabase: SupabaseClient,
@@ -74,5 +75,7 @@ export async function markOrderPaid(
   if (first?.promo_code) {
     await supabase.rpc('increment_promo_usage', { promo_code: first.promo_code })
   }
+  // Only the first paid transition emails the customer and the shop.
+  if (first) sendOrderEmailsInBackground(supabase, first.id)
   return { newlyPaid: Boolean(first) }
 }

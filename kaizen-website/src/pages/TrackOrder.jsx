@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { Reveal } from '../components/animations'
+import { customerItemName } from '../lib/orderText'
 
 const STATUS_STEPS = [
   { id: 'pending',    label: 'Order Placed', icon: '📝' },
@@ -192,11 +193,16 @@ export default function TrackOrder() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {order.order_items.map(item => (
                     <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.9rem' }}>
-                      <span style={{ color: '#e2e8f0' }}>{item.quantity}x {item.product_name}</span>
+                      <span style={{ color: '#e2e8f0' }}>{item.quantity}x {customerItemName(item.product_name)}</span>
                       <span style={{ color: '#94a3b8' }}>{formatINR(item.price_at_purchase * item.quantity)}</span>
                     </div>
                   ))}
                 </div>
+                {order.payment_status === 'paid' && (
+                  <Link to={`/invoice?id=${order.id}`} target="_blank" style={{ display: 'inline-block', marginTop: '1.25rem', color: '#60a5fa', fontSize: '0.875rem', fontWeight: 600, textDecoration: 'none' }}>
+                    🧾 View / download invoice →
+                  </Link>
+                )}
               </div>
             </div>
           </Reveal>

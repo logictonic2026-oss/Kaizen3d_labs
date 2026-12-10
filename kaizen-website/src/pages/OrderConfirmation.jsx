@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { Reveal } from '../components/animations'
+import { customerItemName } from '../lib/orderText'
 
 export default function OrderConfirmation() {
   const [searchParams] = useSearchParams()
@@ -17,17 +18,22 @@ export default function OrderConfirmation() {
       return
     }
 
+    // Orders are private; get_order returns this one order (the full ID is the key).
+    // While Razorpay is still confirming, check again every few seconds for up to a minute.
+    let cancelled = false
+    let timer = null
+    let tries = 0
     async function fetchOrder() {
-      // Orders are private; get_order returns this one order (the full ID is the key).
       const { data, error } = await supabase.rpc('get_order', { p_order_id: orderId })
-
-      if (!error && data) {
-        setOrder(data)
-      }
+      if (cancelled) return
+      if (!error && data) setOrder(data)
       setLoading(false)
+      const waiting = data && data.payment_method === 'razorpay' && data.payment_status !== 'paid'
+      if (waiting && ++tries < 20) timer = setTimeout(fetchOrder, 3000)
     }
 
     fetchOrder()
+    return () => { cancelled = true; clearTimeout(timer) }
   }, [orderId, navigate])
 
   if (loading) {
@@ -79,7 +85,12 @@ export default function OrderConfirmation() {
             )}
             {awaitingOnline && (
               <p style={{ color: '#eab308', fontSize: '0.8rem', margin: '0.75rem 0 0' }}>
-                We're waiting for confirmation from Razorpay. This usually takes a few seconds — refresh shortly.
+                We're waiting for confirmation from Razorpay. This usually takes a few seconds — this page updates by itself.
+              </p>
+            )}
+            {isPaid && (
+              <p style={{ color: '#94a3b8', fontSize: '0.85rem', margin: '0.75rem 0 0' }}>
+                A confirmation with your invoice is on its way to <strong style={{ color: '#e2e8f0' }}>{order.customer_email}</strong>.
               </p>
             )}
           </div>
@@ -110,13 +121,13 @@ export default function OrderConfirmation() {
                 <div key={item.id} style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                   <div style={{ width: 48, height: 48, borderRadius: 8, background: 'rgba(255,255,255,0.05)', overflow: 'hidden', flexShrink: 0 }}>
                     {item.image_url ? (
-                      <img src={item.image_url} alt={item.product_name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <img src={item.image_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
                       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem' }}>📦</div>
                     )}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '0.9rem', color: '#e2e8f0', fontWeight: 600 }}>{item.product_name}</div>
+                    <div style={{ fontSize: '0.9rem', color: '#e2e8f0', fontWeight: 600 }}>{customerItemName(item.product_name)}</div>
                     <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Qty: {item.quantity}</div>
                   </div>
                   <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#e2e8f0' }}>
@@ -149,6 +160,15 @@ export default function OrderConfirmation() {
         </Reveal>
 
         <Reveal delay={0.2}>
+          {isPaid && (
+            <Link to={`/invoice?id=${order.id}`} target="_blank" style={{
+              display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem', padding: '0.9rem',
+              marginBottom: '1rem', borderRadius: '100px', textDecoration: 'none', fontWeight: 600,
+              color: '#e2e8f0', border: '1px solid rgba(59,130,246,0.4)', background: 'rgba(59,130,246,0.08)',
+            }}>
+              🧾 View / download invoice
+            </Link>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <Link to={`/track-order?id=${order.id}`} className="btn btn--primary" style={{ display: 'flex', justifyContent: 'center', padding: '1rem', textDecoration: 'none' }}>
               Track Order

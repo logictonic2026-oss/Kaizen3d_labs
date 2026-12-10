@@ -15,12 +15,6 @@ const INDIAN_STATES = [
   'Andaman & Nicobar Islands','Dadra & Nagar Haveli and Daman & Diu','Lakshadweep',
 ]
 
-const PAYMENT_METHODS = [
-  { id: 'razorpay',      label: 'Pay via Razorpay (UPI, Cards)', icon: '⚡', desc: 'Secure online payment (Zero extra fees)' },
-  { id: 'upi',           label: 'UPI Transfer',       icon: '📱', desc: 'We\'ll share UPI ID after order' },
-  { id: 'bank_transfer', label: 'Bank Transfer',      icon: '🏦', desc: 'We\'ll share bank details after order' },
-]
-
 const formatINR = (n) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n)
 
@@ -107,8 +101,7 @@ export default function Checkout() {
     address: '', landmark: '', city: '', state: '', pincode: '', country: 'India',
     // GST
     gst_number: '', company_name: '',
-    // Payment & Shipping
-    payment_method: 'razorpay',
+    // Shipping (every order is paid online through Razorpay)
     shipping_method: 'standard', // 'standard' or 'priority'
   })
   const [showGST, setShowGST] = useState(false)
@@ -140,9 +133,7 @@ export default function Checkout() {
   }, [cartItems])
 
   // Preload Razorpay checkout script so the modal opens instantly
-  useEffect(() => {
-    if (form.payment_method === 'razorpay') loadRazorpay()
-  }, [form.payment_method])
+  useEffect(() => { loadRazorpay() }, [])
 
   const set = (key) => (e) => setForm(f => ({ ...f, [key]: e.target.value }))
 
@@ -257,28 +248,6 @@ export default function Checkout() {
     return Object.keys(e).length === 0
   }
 
-  // ── Confirmation email via Google Apps Script (optional, never blocks) ──
-  const sendConfirmationEmail = async (orderId, items, orderTotal, paymentMethod) => {
-    const scriptUrl = import.meta.env.VITE_GOOGLE_SCRIPT_URL
-    if (!scriptUrl) return
-    try {
-      await fetch(scriptUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type:       'order_confirmation',
-          orderId:    orderId.slice(0, 8).toUpperCase(),
-          orderFull:  orderId,
-          name:       form.full_name,
-          email:      form.email,
-          items:      items.map(i => ({ name: i.orderName || i.name, qty: i.quantity, price: i.price })),
-          total:      orderTotal,
-          paymentMethod,
-        }),
-      })
-    } catch (_) { /* email is optional, don't block order */ }
-  }
-
   // ── Razorpay flow: server creates order → modal → server verifies signature ──
   const handleRazorpayPayment = async () => {
     const ok = await loadRazorpay()
@@ -342,9 +311,8 @@ export default function Checkout() {
       )
     }
 
+    // The server emails the customer (with the invoice) and the shop once the payment is confirmed.
     pendingPaymentRef.current = null
-    await sendConfirmationEmail(order.order_id, cartItems, order.total, 'razorpay')
-
     completedRef.current = true
     clearCart()
     navigate(`/order-confirmation?id=${order.order_id}`)
@@ -360,71 +328,12 @@ export default function Checkout() {
     setPlacingErr('')
     setPlacingStep('')
 
-    if (form.payment_method === 'razorpay') {
-      try {
-        await handleRazorpayPayment()
-      } catch (err) {
-        setPlacingErr(err.message || 'Payment failed. Please try again.')
-        setPlacing(false)
-        setPlacingStep('')
-      }
-      return
-    }
-
     try {
-      // 1. Insert order. The ID is made here: visitors cannot read orders back.
-      const order = { id: crypto.randomUUID() }
-      const { error: orderErr } = await supabase
-        .from('orders')
-        .insert([{
-          id:               order.id,
-          customer_name:    form.full_name.trim(),
-          customer_email:   form.email.trim().toLowerCase(),
-          customer_phone:   form.mobile.trim(),
-          shipping_address: `${form.address.trim()}${form.landmark ? ', ' + form.landmark.trim() : ''}`,
-          shipping_city:    form.city.trim(),
-          shipping_state:   form.state,
-          shipping_zip:     form.pincode.trim(),
-          shipping_country: form.country,
-          payment_method:   form.payment_method,
-          promo_code:       promoApplied?.code || null,
-          discount_amount:  discount,
-          subtotal:         cartTotal,
-          total:            total,
-          status:           'pending',
-        }])
-
-      if (orderErr) throw orderErr
-
-      // 2. Insert order items
-      const items = cartItems.map(item => ({
-        order_id:         order.id,
-        product_id:       item.id,
-        product_name:     item.orderName || item.name,
-        price_at_purchase: Number(item.price),
-        quantity:         item.quantity,
-        image_url:        item.image || (Array.isArray(item.images) ? item.images[0] : '') || '',
-      }))
-
-      const { error: itemsErr } = await supabase.from('order_items').insert(items)
-      if (itemsErr) throw itemsErr
-
-      // 3. Increment promo code usage
-      if (promoApplied) {
-        await supabase.rpc('increment_promo_usage', { promo_code: promoApplied.code })
-      }
-
-      // 4. Send confirmation email via Google Apps Script (if configured)
-      await sendConfirmationEmail(order.id, cartItems, total, form.payment_method)
-
-      // 5. Clear cart and navigate
-      completedRef.current = true
-      clearCart()
-      navigate(`/order-confirmation?id=${order.id}`)
-
+      await handleRazorpayPayment()
     } catch (err) {
-      setPlacingErr(err.message || 'Something went wrong. Please try again.')
+      setPlacingErr(err.message || 'Payment failed. Please try again.')
       setPlacing(false)
+      setPlacingStep('')
     }
   }
 
@@ -464,10 +373,10 @@ export default function Checkout() {
             {/* Contact Details */}
             <SectionCard title="Contact Details" icon="👤">
               <div style={{ display: 'grid', gap: '1rem' }}>
-                <Input label="Full Name" required value={form.full_name} onChange={set('full_name')} placeholder="Sanjay Kumar" error={errors.full_name} />
+                <Input label="Full Name" required value={form.full_name} onChange={set('full_name')} placeholder="Your full name" error={errors.full_name} />
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <Input label="Email Address" required type="email" value={form.email} onChange={set('email')} placeholder="you@email.com" error={errors.email} />
-                  <Input label="Mobile Number" required type="tel" value={form.mobile} onChange={set('mobile')} placeholder="9876543210" hint="(10-digit)" error={errors.mobile} />
+                  <Input label="Mobile Number" required type="tel" value={form.mobile} onChange={set('mobile')} placeholder="XXXXXXXXXX" hint="(10-digit)" error={errors.mobile} />
                 </div>
                 <Input label="Alternate Mobile" type="tel" value={form.alt_mobile} onChange={set('alt_mobile')} placeholder="Optional" />
               </div>
@@ -630,49 +539,21 @@ export default function Checkout() {
               )}
             </SectionCard>
 
-            {/* Payment Method */}
-            <SectionCard title="Payment Method" icon="💳">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {PAYMENT_METHODS.map(pm => (
-                  <label
-                    key={pm.id}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: '1rem',
-                      padding: '1rem 1.25rem', borderRadius: 12, cursor: 'pointer',
-                      border: form.payment_method === pm.id
-                        ? '1px solid rgba(59,130,246,0.5)'
-                        : '1px solid rgba(255,255,255,0.08)',
-                      background: form.payment_method === pm.id
-                        ? 'rgba(59,130,246,0.08)'
-                        : 'rgba(255,255,255,0.02)',
-                      transition: 'all 0.15s',
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="payment"
-                      value={pm.id}
-                      checked={form.payment_method === pm.id}
-                      onChange={set('payment_method')}
-                      style={{ display: 'none' }}
-                    />
-                    <div style={{
-                      width: 18, height: 18, borderRadius: '50%', flexShrink: 0,
-                      border: form.payment_method === pm.id ? '5px solid #3b82f6' : '2px solid rgba(255,255,255,0.2)',
-                      transition: 'all 0.15s',
-                    }} />
-                    <span style={{ fontSize: '1.25rem' }}>{pm.icon}</span>
-                    <div>
-                      <div style={{ fontWeight: 600, color: '#e2e8f0', fontSize: '0.9rem' }}>{pm.label}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{pm.desc}</div>
-                    </div>
-                  </label>
-                ))}
+            {/* Payment — Razorpay only */}
+            <SectionCard title="Payment" icon="💳">
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: '1rem',
+                padding: '1rem 1.25rem', borderRadius: 12,
+                border: '1px solid rgba(59,130,246,0.5)', background: 'rgba(59,130,246,0.08)',
+              }}>
+                <span style={{ fontSize: '1.25rem' }}>⚡</span>
+                <div>
+                  <div style={{ fontWeight: 600, color: '#e2e8f0', fontSize: '0.9rem' }}>Pay online with Razorpay</div>
+                  <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>UPI, cards, netbanking and wallets · no extra fees</div>
+                </div>
               </div>
-              <p style={{ fontSize: '0.75rem', color: '#475569', marginTop: '1rem', lineHeight: 1.5 }}>
-                {form.payment_method === 'razorpay'
-                  ? '🔒 You\'ll pay securely via Razorpay (UPI, cards, netbanking, wallets). Your order is confirmed instantly after payment.'
-                  : '📧 After placing your order, we will email you payment details and confirm your order within 24 hours.'}
+              <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '1rem', lineHeight: 1.5 }}>
+                🔒 Clicking Pay opens Razorpay's secure payment window. Your order is confirmed as soon as the payment goes through, and the confirmation with your invoice is emailed to you.
               </p>
             </SectionCard>
 
@@ -725,10 +606,8 @@ export default function Checkout() {
               {placing ? (
                 <><span style={{ width: 20, height: 20, border: '2px solid rgba(255,255,255,0.3)', borderTop: '2px solid #fff', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite' }} />
                   {placingStep || 'Placing your order…'}</>
-              ) : form.payment_method === 'razorpay' ? (
-                `🔒 Pay Securely · ${formatINR(total)}`
               ) : (
-                `🛡 Place Order · ${formatINR(total)}`
+                `🔒 Pay Securely · ${formatINR(total)}`
               )}
             </button>
 
