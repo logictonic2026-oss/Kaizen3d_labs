@@ -5,7 +5,9 @@ import { supabase } from '../../supabase'
 
 const MAX_ATTEMPTS = 5
 const LOCKOUT_MS   = 15 * 60 * 1000 // 15 minutes
-const RECOVERY_REDIRECT = 'https://kaizen-website-pink.vercel.app/admin/reset-password'
+// The reset link returns to the site the request came from (live domain, preview or localhost).
+// Supabase only honours it if the URL is in Auth → URL Configuration → Redirect URLs.
+const recoveryRedirect = () => `${window.location.origin}/admin/reset-password`
 
 export default function AdminLogin() {
   const { signIn, user } = useAuth()
@@ -36,7 +38,7 @@ export default function AdminLogin() {
       const form = new FormData(event.currentTarget)
       const { error: recoveryError } = await supabase.auth.resetPasswordForEmail(
         form.get('recovery-email').trim(),
-        { redirectTo: RECOVERY_REDIRECT },
+        { redirectTo: recoveryRedirect() },
       )
       setRecoveryMessage(recoveryError?.status === 429
         ? 'Too many reset requests. Wait before trying again.'
