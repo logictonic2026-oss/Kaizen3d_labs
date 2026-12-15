@@ -46,10 +46,12 @@ export default function NewLaunches() {
     <section aria-label="New launches" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div style={frame}>
         <AnimatePresence initial={false} mode="popLayout">
-          <motion.div key={product.id} initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
+          {/* Fade only: a slide that starts scaled up counts as a new "largest paint" each time it
+              changes, which makes the page look seconds slower to Google's speed measurement. */}
+          <motion.div key={product.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} style={{ position: 'absolute', inset: 0 }}>
             <Link to={productLink(product)} aria-label={`${product.name}: shop now`} style={{ position: 'absolute', inset: 0, color: 'inherit', textDecoration: 'none', display: 'flex', flexDirection: 'column' }}>
-              <img src={firstImage(product)} alt={product.name} style={{ width: '100%', flex: 1, minHeight: 0, objectFit: 'cover' }} />
+              <img src={firstImage(product)} alt={product.name} fetchPriority={index === 0 ? 'high' : 'auto'} style={{ width: '100%', flex: 1, minHeight: 0, objectFit: 'cover' }} />
               <span style={{
                 position: 'absolute', top: 16, left: 16, background: 'var(--cobalt-blue)', color: '#fff', fontSize: '0.75rem',
                 fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', padding: '0.35rem 0.8rem', borderRadius: 30,
