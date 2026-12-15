@@ -1,21 +1,19 @@
-import { supabase } from '../supabase'
 import { LAYERHELLO_SLUG } from '../../supabase/functions/_shared/layerhello.js'
+import { activeProductsUrl } from './productsQuery.js'
 
 // Active products, newest first. Loaded once per visit and shared by the
 // home page sections (new launches and shop by category).
+// A plain REST request instead of the Supabase client, so the home page does not download
+// the whole Supabase library first. Same anon key, so the same row-level security applies.
+// The home page HTML preloads this exact URL, so it is usually already on its way.
 let request = null
 
 export function loadActiveProducts() {
   if (!request) {
-    request = supabase
-      .from('products')
-      .select('id, slug, name, subtitle, price, original_price, discount_label, images, tag, category, created_at')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (error) { request = null; return [] }
-        return data ?? []
-      })
+    request = fetch(activeProductsUrl(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY))
+      .then(res => (res.ok ? res.json() : Promise.reject(new Error(`products ${res.status}`))))
+      .then(data => (Array.isArray(data) ? data : []))
+      .catch(() => { request = null; return [] })
   }
   return request
 }

@@ -1307,18 +1307,28 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ============================================================ GLOW EFFECTS */
+/* A soft radial gradient: looks like the old blur(80px) circle but costs phones nothing to draw. */
 .glow-dot {
   position: absolute;
   border-radius: 50%;
-  filter: blur(80px);
   pointer-events: none;
 }
 
 .glow-dot--blue {
-  width: 400px;
-  height: 400px;
-  background: rgba(58, 111, 247, 0.08);
+  width: 560px;
+  height: 560px;
+  margin: -80px;
+  background: radial-gradient(circle, rgba(58, 111, 247, 0.08) 0%, rgba(58, 111, 247, 0.05) 35%, rgba(58, 111, 247, 0) 70%);
 }
+
+/* ============================================================ PAGE SHELL (static HTML before React starts) */
+/* See renderBody in src/seo/head.js and the inline script in index.html. */
+.shell-not-home .shell-home,
+.shell-plain .shell-public { display: none; }
+
+/* Crawler text on non-home pages: hidden while the app starts, shown only if it has not after 4s. */
+.shell-text { animation: shell-text-show 0s 4s both; }
+@keyframes shell-text-show { from { visibility: hidden; } to { visibility: visible; } }
 
 /* ============================================================ SHOP */
 .shop {

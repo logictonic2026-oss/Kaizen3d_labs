@@ -48,17 +48,16 @@ export default function Navbar() {
   }
 
   return (
-    <motion.nav
+    <nav
       className={`navbar${scrolled ? ' scrolled' : ''}${menuOpen ? ' menu-open' : ''}`}
-      initial={{ y: -80, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
     >
       <div className="navbar__inner">
         {/* Logo */}
         <Link to="/" className="navbar__logo" id="nav-logo" onClick={() => setMenuOpen(false)}>
           <img
-            src="/kaizen-logo-transparent.png"
+            src="/kaizen-logo-nav.png"
+            width={40}
+            height={40}
             alt="Kaizen 3D Labs"
             style={{ 
               height: '40px', 
@@ -211,7 +210,7 @@ export default function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.nav>
+    </nav>
   )
 }
 

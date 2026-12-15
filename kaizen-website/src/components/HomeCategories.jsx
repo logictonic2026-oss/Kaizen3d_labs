@@ -11,7 +11,7 @@ const FALLBACK = {
   'car-dashboard-idol': { image: '/product-ganesha-1.jpg',       blurb: 'A companion for every journey' },
   'divine-idols':       { image: '/product-venkateshwara-1.jpg', blurb: 'For your home temple' },
   'gifting-elements':   { image: '/product-kumkum-1.jpg',        blurb: 'Gifts for every occasion' },
-  'custom-products':    { image: '/organizer.png',               blurb: 'Useful prints for desk and home' },
+  'custom-products':    { image: '/organizer-tile.jpg',          blurb: 'Useful prints for desk and home' },
 }
 
 const countLabel = (n) => (n === 0 ? 'Coming soon' : n === 1 ? '1 product' : `${n} products`)

@@ -1,46 +1,46 @@
-import React from 'react'
+import React, { Suspense, lazy, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import './index.css'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import { CartProvider } from './context/CartContext'
-import { AuthProvider } from './context/AuthContext'
 import CartDrawer from './components/CartDrawer'
 import ScrollToTop from './components/ScrollToTop'
 import { useSeo } from './seo/useSeo'
 
-// Public Pages
+// Public Pages (Home loads with the app; every other page downloads only when opened)
 import Home from './pages/Home'
-import Shop from './pages/Shop'
-import Collection from './pages/Collection'
-import ProductDetails from './pages/ProductDetails'
-import LayerHello from './pages/LayerHello'
-import CartPage from './pages/CartPage'
-import Checkout from './pages/Checkout'
-import OrderConfirmation from './pages/OrderConfirmation'
-import TrackOrder from './pages/TrackOrder'
-import Invoice from './pages/Invoice'
-import NotFound from './pages/NotFound'
-import CustomBulk from './pages/CustomBulk'
-import About from './pages/About'
-import DesignEnquiry from './pages/DesignEnquiry'
+const Shop = lazy(() => import('./pages/Shop'))
+const Collection = lazy(() => import('./pages/Collection'))
+const ProductDetails = lazy(() => import('./pages/ProductDetails'))
+const LayerHello = lazy(() => import('./pages/LayerHello'))
+const CartPage = lazy(() => import('./pages/CartPage'))
+const Checkout = lazy(() => import('./pages/Checkout'))
+const OrderConfirmation = lazy(() => import('./pages/OrderConfirmation'))
+const TrackOrder = lazy(() => import('./pages/TrackOrder'))
+const Invoice = lazy(() => import('./pages/Invoice'))
+const NotFound = lazy(() => import('./pages/NotFound'))
+const CustomBulk = lazy(() => import('./pages/CustomBulk'))
+const About = lazy(() => import('./pages/About'))
+const DesignEnquiry = lazy(() => import('./pages/DesignEnquiry'))
 
 // Legal Pages (required for Razorpay & Indian compliance)
-import TermsAndConditions from './pages/TermsAndConditions'
-import PrivacyPolicy from './pages/PrivacyPolicy'
-import RefundPolicy from './pages/RefundPolicy'
-import ShippingPolicy from './pages/ShippingPolicy'
-import ContactUs from './pages/ContactUs'
+const TermsAndConditions = lazy(() => import('./pages/TermsAndConditions'))
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'))
+const RefundPolicy = lazy(() => import('./pages/RefundPolicy'))
+const ShippingPolicy = lazy(() => import('./pages/ShippingPolicy'))
+const ContactUs = lazy(() => import('./pages/ContactUs'))
 
 // Admin Pages
-import AdminLogin from './pages/admin/AdminLogin'
-import AdminDashboard from './pages/admin/AdminDashboard'
-import AdminProducts from './pages/admin/AdminProducts'
-import AdminProductForm from './pages/admin/AdminProductForm'
-import AdminOrders from './pages/admin/AdminOrders'
-import AdminRequests from './pages/admin/AdminRequests'
-import ResetPassword from './pages/admin/ResetPassword'
-import ProtectedRoute from './components/admin/ProtectedRoute'
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
+const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'))
+const AdminProductForm = lazy(() => import('./pages/admin/AdminProductForm'))
+const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'))
+const AdminRequests = lazy(() => import('./pages/admin/AdminRequests'))
+const ResetPassword = lazy(() => import('./pages/admin/ResetPassword'))
+const AdminAuthLayout = lazy(() => import('./components/admin/AdminAuthLayout'))
+const ProtectedRoute = lazy(() => import('./components/admin/ProtectedRoute'))
 
 // ── App Shell — conditionally shows public layout vs admin layout ─────────────
 function AppShell() {
@@ -65,6 +65,7 @@ function AppShell() {
         </>
       )}
 
+      <Suspense fallback={<div style={{ minHeight: '100vh' }} />}>
       <Routes>
         {/* ── Public Routes ── */}
         <Route path="/" element={<Home />} />
@@ -90,17 +91,20 @@ function AppShell() {
         <Route path="/contact" element={<ContactUs />} />
 
         {/* ── Admin Routes (no public Navbar/Footer) ── */}
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/admin/reset-password" element={<ResetPassword />} />
-        <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
-        <Route path="/admin/products" element={<ProtectedRoute><AdminProducts /></ProtectedRoute>} />
-        <Route path="/admin/products/new" element={<ProtectedRoute><AdminProductForm /></ProtectedRoute>} />
-        <Route path="/admin/products/:id" element={<ProtectedRoute><AdminProductForm /></ProtectedRoute>} />
-        <Route path="/admin/orders" element={<ProtectedRoute><AdminOrders /></ProtectedRoute>} />
-        <Route path="/admin/requests" element={<ProtectedRoute><AdminRequests /></ProtectedRoute>} />
+        <Route element={<AdminAuthLayout />}>
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin/reset-password" element={<ResetPassword />} />
+          <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+          <Route path="/admin/products" element={<ProtectedRoute><AdminProducts /></ProtectedRoute>} />
+          <Route path="/admin/products/new" element={<ProtectedRoute><AdminProductForm /></ProtectedRoute>} />
+          <Route path="/admin/products/:id" element={<ProtectedRoute><AdminProductForm /></ProtectedRoute>} />
+          <Route path="/admin/orders" element={<ProtectedRoute><AdminOrders /></ProtectedRoute>} />
+          <Route path="/admin/requests" element={<ProtectedRoute><AdminRequests /></ProtectedRoute>} />
+        </Route>
 
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
 
       {/* Footer only on public pages */}
       {!plain && <Footer showCta={!quietFooter} />}
@@ -108,15 +112,27 @@ function AppShell() {
   )
 }
 
+// Once the first page is up and the phone is idle, fetch the most visited pages so opening them is instant.
+function usePrefetchPages() {
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1500))
+    const id = idle(() => {
+      import('./pages/LayerHello')
+      import('./pages/Shop')
+      import('./pages/Collection')
+    })
+    return () => (window.cancelIdleCallback ?? clearTimeout)(id)
+  }, [])
+}
+
 export default function App() {
+  usePrefetchPages()
   return (
-    <AuthProvider>
-      <CartProvider>
-        <BrowserRouter>
-          <ScrollToTop />
-          <AppShell />
-        </BrowserRouter>
-      </CartProvider>
-    </AuthProvider>
+    <CartProvider>
+      <BrowserRouter>
+        <ScrollToTop />
+        <AppShell />
+      </BrowserRouter>
+    </CartProvider>
   )
 }

@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 import { createMeshyHandler } from './api/meshy.js'
 import { INDEXABLE_PATHS, absoluteUrl } from './src/seo/config.js'
 import { renderBody, renderHead } from './src/seo/head.js'
+import { activeProductsUrl } from './src/lib/productsQuery.js'
 
 const HEAD = ['<!--seo:head:start-->', '<!--seo:head:end-->']
 const BODY = ['<!--seo:body:start-->', '<!--seo:body:end-->']
@@ -16,24 +17,48 @@ const between = (html, [start, end], content) => {
   return html.slice(0, from + start.length) + content + html.slice(to)
 }
 
+// Page module behind each static HTML file, so its code chunk can be preloaded with the app
+// instead of being fetched only after the app starts (App.jsx loads pages lazily).
+const PAGE_MODULE = {
+  '/shop': 'Shop', '/products/layer-hello': 'LayerHello', '/custom-bulk': 'CustomBulk', '/about': 'About',
+  '/contact': 'ContactUs', '/terms': 'TermsAndConditions', '/privacy': 'PrivacyPolicy', '/refund': 'RefundPolicy',
+  '/shipping': 'ShippingPolicy',
+}
+const pageModule = (path) => PAGE_MODULE[path] ?? (path.startsWith('/collections/') ? 'Collection' : null)
+
 // Gives every public page its own HTML file with the right title, description, preview image,
 // structured data and readable text, then writes sitemap.xml. vercel.json routes the pages to them.
-function seoPages() {
+function seoPages(env) {
   let outDir = 'dist'
   let isBuild = false
+  const pageChunks = new Map() // page module name -> chunk files it needs (its own first)
   return {
     name: 'seo-pages',
     configResolved(config) { outDir = config.build.outDir; isBuild = config.command === 'build' },
+    generateBundle(_, bundle) {
+      const chunks = Object.values(bundle).filter(c => c.type === 'chunk')
+      const entryImports = new Set(chunks.filter(c => c.isEntry).flatMap(c => [c.fileName, ...c.imports]))
+      for (const chunk of chunks) {
+        const name = chunk.facadeModuleId?.match(/[\\/]src[\\/]pages[\\/](\w+)\.jsx$/)?.[1]
+        if (name) pageChunks.set(name, [chunk.fileName, ...chunk.imports.filter(f => !entryImports.has(f))])
+      }
+    },
     transformIndexHtml(html) {
+      // The home page starts its product request with the HTML instead of after the script runs.
+      const products = env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY
+        ? `\n    <link rel="preload" as="fetch" crossorigin="anonymous" href="${activeProductsUrl(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY).replace(/&/g, "&amp;")}" />`
+        : ''
       return html
-        .replace('<!--seo:head-->', `${HEAD[0]}\n    ${renderHead('/')}\n    ${HEAD[1]}`)
+        .replace('<!--seo:head-->', `${HEAD[0]}\n    ${renderHead('/')}${products}\n    ${HEAD[1]}`)
         .replace('<!--seo:body-->', `${BODY[0]}${renderBody('/')}${BODY[1]}`)
     },
     closeBundle() {
       if (!isBuild) return
       const base = readFileSync(join(outDir, 'index.html'), 'utf8')
       for (const path of INDEXABLE_PATHS.filter(p => p !== '/')) {
-        let html = between(base, HEAD, `\n    ${renderHead(path)}\n    `)
+        const preload = (pageChunks.get(pageModule(path)) ?? [])
+          .map(file => `\n    <link rel="modulepreload" crossorigin href="/${file}">`).join('')
+        let html = between(base, HEAD, `\n    ${renderHead(path)}${preload}\n    `)
         html = between(html, BODY, renderBody(path))
         const file = join(outDir, path, 'index.html')
         mkdirSync(dirname(file), { recursive: true })
@@ -52,7 +77,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const handler = createMeshyHandler({ apiKey: env.MESHY_API_KEY || env.VITE_MESHY_API_KEY })
   return {
-    plugins: [react(), seoPages(), {
+    plugins: [react(), seoPages(env), {
       name: 'local-meshy-api',
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
