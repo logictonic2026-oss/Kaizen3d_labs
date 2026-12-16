@@ -55,9 +55,11 @@ const S = {
     color: '#64748b', fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer',
     border: '1px solid transparent', transition: 'all 0.15s ease',
   },
+  // minWidth 0 lets the main area shrink to the screen. Without it a flex child grows to its widest
+  // table, the page clips the extra width (body has overflow-x: hidden) and nothing can scroll sideways.
   main: (isMobile) => ({
     marginLeft: isMobile ? 0 : SIDEBAR_W,
-    flex: 1, display: 'flex', flexDirection: 'column', minHeight: '100vh',
+    flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: '100vh',
     transition: 'margin-left 0.3s ease',
   }),
   topbar: {
@@ -65,7 +67,7 @@ const S = {
     justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.06)',
     background: '#0a0a0f', position: 'sticky', top: 0, zIndex: 50,
   },
-  content: { flex: 1, padding: '2rem' },
+  content: (isMobile) => ({ flex: 1, minWidth: 0, padding: isMobile ? '1rem' : '2rem' }),
   hamburger: {
     display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 5,
     background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem',
@@ -205,7 +207,7 @@ export default function AdminLayout({ children, title }) {
         </header>
 
         {/* Page content */}
-        <main style={S.content}>
+        <main style={S.content(isMobile)}>
           {children}
         </main>
       </div>
