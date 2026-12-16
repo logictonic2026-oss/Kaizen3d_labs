@@ -1,9 +1,8 @@
+// The shop sells NFC products only (LayerHello). The slug stays 'digital-products' so the
+// LayerHello row in the database and the /collections/digital-products URL do not change.
+// The idol, gifting and custom categories were retired on 2026-12-16 (vercel.json redirects them to /shop).
 export const DEFAULT_CATEGORIES = [
-  { slug: 'car-dashboard-idol', label: 'Car Dashboard Idol' },
-  { slug: 'divine-idols', label: 'Divine Idols' },
-  { slug: 'gifting-elements', label: 'Gifting Elements' },
-  { slug: 'custom-products', label: 'Custom Products' },
-  { slug: 'digital-products', label: 'Digital Products' },
+  { slug: 'digital-products', label: 'NFC Products' },
 ]
 
 export function categorySlug(name) {

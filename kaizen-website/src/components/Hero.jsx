@@ -85,7 +85,7 @@ export default function Hero() {
             <em style={{ color: 'var(--kaizen-blue)', fontStyle: 'normal' }}>worth keeping.</em>
           </h1>
           <p className="hero__sub" style={{ fontSize: '1.25rem', color: 'var(--silver-grey)', maxWidth: '400px', marginBottom: '2.5rem' }}>
-            Explore products for your space, everyday use and gifting. Carefully crafted through precision manufacturing.
+            Personalised cards with your name on them. One tap shares your details and your work. Designed and 3D printed in our own lab.
           </p>
           <div className="hero__actions" style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', justifyContent: 'flex-start' }}>
             <Link

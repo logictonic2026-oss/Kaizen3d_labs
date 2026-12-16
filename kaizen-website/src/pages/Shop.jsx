@@ -9,20 +9,12 @@ import { LAYERHELLO_SLUG } from '../../supabase/functions/_shared/layerhello.js'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const CATEGORIES = [
-  { slug: 'all',                label: 'All Products',       icon: '✦' },
-  { slug: 'car-dashboard-idol', label: 'Car Dashboard Idol', icon: '🚗' },
-  { slug: 'divine-idols',       label: 'Divine Idols',       icon: '🪔' },
-  { slug: 'gifting-elements',   label: 'Gifting Elements',   icon: '🎁' },
-  { slug: 'custom-products',    label: 'Custom Products',    icon: '⚙️' },
-  { slug: 'digital-products',   label: 'Digital Products',   icon: '📇' },
+  { slug: 'all',              label: 'All Products', icon: '✦' },
+  { slug: 'digital-products', label: 'NFC Products', icon: '📇' },
 ]
 
 const CATEGORY_DESCS = {
-  all:                'Explore the full range of our 3D-printed creations.',
-  'car-dashboard-idol':'Bless every journey with a beautifully crafted deity for your dashboard.',
-  'divine-idols':      'Finely detailed idols for your home temple and sacred spaces.',
-  'gifting-elements':  'Unique, meaningful gifts for every festival and occasion.',
-  'custom-products':   'Bring your idea to life — we print anything, your way.',
+  all:                'Everything we make, designed and 3D printed in our own lab.',
   'digital-products':  'LayerHello: a personalised digital card with your name on it.',
 }
 
@@ -115,14 +107,9 @@ const arrowStyle = (side) => ({
 })
 
 // ── Category resolver ─────────────────────────────────────────────────────────
-// Handles both slug-based and subtitle-based category assignment
+// Products saved without a category belong to the only category, NFC Products
 function resolveCategory(product) {
-  if (product.category) return product.category
-  const s = (product.subtitle || '').toLowerCase()
-  if (s.includes('dashboard')) return 'car-dashboard-idol'
-  if (s.includes('gift'))      return 'gifting-elements'
-  if (s.includes('custom'))    return 'custom-products'
-  return 'divine-idols'
+  return product.category || 'digital-products'
 }
 
 // ── Product Card ──────────────────────────────────────────────────────────────

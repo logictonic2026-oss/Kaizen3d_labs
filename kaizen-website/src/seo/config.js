@@ -65,17 +65,13 @@ export const LAYERHELLO_FAQ = [
 // ── Pages ──────────────────────────────────────────────────────────────────────
 
 const COLLECTION_SEO = {
-  'car-dashboard-idol': ['3D Printed Car Dashboard Idols', 'Lightweight, durable car dashboard idols, precision 3D printed in our Hosur lab. Free shipping across India.'],
-  'divine-idols': ['3D Printed Divine Idols for Your Home Temple', 'Detailed 3D printed idols for your puja space, made in our Hosur lab. Free shipping across India.'],
-  'gifting-elements': ['3D Printed Gifts: Kumkum Holders, Stands & More', 'Unique 3D printed gifts for every occasion and festival, from kumkum holders to decorative stands. Free shipping across India.'],
-  'custom-products': ['Custom 3D Printed Products', 'Have a design in mind? We 3D print prototypes, personalised gifts and custom parts. Made in our Hosur lab.'],
-  'digital-products': ['Digital Products: LayerHello Personalised Visiting Card', 'LayerHello is a personalised card with your name on it: one tap, or a scan of its QR code, shares your details and your work.'],
+  'digital-products': ['NFC Products: LayerHello Personalised Visiting Card', 'LayerHello is a personalised card with your name on it: one tap, or a scan of its QR code, shares your details and your work.'],
 }
 
 export const PAGES = {
   '/': {
-    title: 'Kaizen 3D Labs | 3D Printed Gifts, Idols & LayerHello NFC Cards',
-    description: '3D printed idols, gifts and LayerHello, the personalised NFC visiting card that shares your details and your work in one tap. Made in Hosur. Free shipping across India.',
+    title: 'Kaizen 3D Labs | LayerHello Personalised NFC Visiting Cards',
+    description: 'LayerHello, the personalised NFC visiting card that shares your details and your work in one tap. Designed and 3D printed in Hosur. Free shipping across India.',
   },
   [LAYERHELLO_PATH]: {
     title: 'LayerHello Personalised NFC Visiting Card | Kaizen 3D Labs',
@@ -84,8 +80,8 @@ export const PAGES = {
     type: 'product',
   },
   '/shop': {
-    title: 'Shop 3D Printed Products & LayerHello Cards | Kaizen 3D Labs',
-    description: 'Shop 3D printed idols, gifts and LayerHello personalised NFC visiting cards. Designed and printed in Hosur, Tamil Nadu. Free shipping across India.',
+    title: 'Shop LayerHello NFC Visiting Cards | Kaizen 3D Labs',
+    description: 'Shop LayerHello personalised NFC visiting cards. One tap shares your details and your work. Designed and 3D printed in Hosur, Tamil Nadu. Free shipping across India.',
   },
   ...Object.fromEntries(DEFAULT_CATEGORIES.map(({ slug }) => [`/collections/${slug}`, {
     title: `${COLLECTION_SEO[slug][0]} | Kaizen 3D Labs`,
@@ -179,7 +175,7 @@ export function structuredDataFor(path) {
   const graph = [organization()]
   if (path === '/') graph.push({ '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: SITE_NAME, url: `${SITE_URL}/`, publisher: { '@id': `${SITE_URL}/#organization` } })
   if (path === LAYERHELLO_PATH) {
-    graph.push(layerHelloProduct(), breadcrumb([['Shop', '/shop'], ['Digital Products', '/collections/digital-products'], ['LayerHello', LAYERHELLO_PATH]]))
+    graph.push(layerHelloProduct(), breadcrumb([['Shop', '/shop'], ['NFC Products', '/collections/digital-products'], ['LayerHello', LAYERHELLO_PATH]]))
   }
   return { '@context': 'https://schema.org', '@graph': graph }
 }

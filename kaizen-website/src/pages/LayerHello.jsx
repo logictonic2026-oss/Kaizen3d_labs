@@ -209,7 +209,7 @@ export default function LayerHello() {
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" style={{ fontSize: 'var(--text-xs)', color: 'var(--silver-grey)', marginBottom: '1.75rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <Link to="/shop" style={{ color: 'inherit' }}>Shop</Link><span>/</span>
-          <Link to="/collections/digital-products" style={{ color: 'inherit' }}>Digital Products</Link><span>/</span>
+          <Link to="/collections/digital-products" style={{ color: 'inherit' }}>NFC Products</Link><span>/</span>
           <span style={{ color: 'var(--warm-white)' }}>LayerHello</span>
         </nav>
 
@@ -249,7 +249,7 @@ export default function LayerHello() {
 
           {/* ── Options column ── */}
           <div>
-            <span className="tag">Digital Products</span>
+            <span className="tag">NFC Products</span>
             <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: 800, letterSpacing: '-0.02em', margin: '0.5rem 0 0' }}>
               LayerHello
               <span style={{ display: 'block', color: 'var(--cobalt-blue)', fontWeight: 600, fontSize: 'var(--text-sm)', letterSpacing: '0.06em', textTransform: 'uppercase', marginTop: '0.25rem' }}>

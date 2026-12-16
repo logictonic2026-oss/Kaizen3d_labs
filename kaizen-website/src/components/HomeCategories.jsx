@@ -7,11 +7,7 @@ import { firstImage, loadActiveProducts } from '../lib/catalog'
 
 // Shown when a category has no product photo yet.
 const FALLBACK = {
-  'digital-products':   { image: '/layerhello/layerhello-in-use.jpg', blurb: 'Personalised cards you tap to share' },
-  'car-dashboard-idol': { image: '/product-ganesha-1.jpg',       blurb: 'A companion for every journey' },
-  'divine-idols':       { image: '/product-venkateshwara-1.jpg', blurb: 'For your home temple' },
-  'gifting-elements':   { image: '/product-kumkum-1.jpg',        blurb: 'Gifts for every occasion' },
-  'custom-products':    { image: '/organizer-tile.jpg',          blurb: 'Useful prints for desk and home' },
+  'digital-products': { image: '/layerhello/layerhello-in-use.jpg', blurb: 'Personalised cards you tap to share' },
 }
 
 const countLabel = (n) => (n === 0 ? 'Coming soon' : n === 1 ? '1 product' : `${n} products`)

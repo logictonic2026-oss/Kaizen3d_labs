@@ -8,36 +8,8 @@ import { LAYERHELLO_SLUG } from '../../supabase/functions/_shared/layerhello.js'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const COLLECTIONS = {
-  'car-dashboard-idol': {
-    label:       'Car Dashboard Idol',
-    icon:        '🚗',
-    description: 'Bless every journey. Our car dashboard idols are precision 3D printed in premium PLA — lightweight, durable, and deeply spiritual. A daily companion on every road you travel.',
-    accent:      '#2563EB',
-    gradient:    'linear-gradient(135deg, #1e1b4b 0%, #1e3a5f 100%)',
-  },
-  'divine-idols': {
-    label:       'Divine Idols',
-    icon:        '🪔',
-    description: 'Sacred art for your home temple. Each idol is printed with meticulous detail, capturing the divinity and grace of your chosen deity — a meaningful addition to any puja space.',
-    accent:      '#D97706',
-    gradient:    'linear-gradient(135deg, #1c1109 0%, #3b2005 100%)',
-  },
-  'gifting-elements': {
-    label:       'Gifting Elements',
-    icon:        '🎁',
-    description: 'Give something truly unique. Our 3D-printed gifting pieces — from kumkum holders to decorative stands — make memorable, heartfelt gifts for every occasion and festival.',
-    accent:      '#059669',
-    gradient:    'linear-gradient(135deg, #051c11 0%, #0a3320 100%)',
-  },
-  'custom-products': {
-    label:       'Custom Products',
-    icon:        '⚙️',
-    description: 'Have a design in mind? We bring your ideas to life with professional 3D printing. From prototypes to personalized gifts — if you can imagine it, we can print it.',
-    accent:      '#7C3AED',
-    gradient:    'linear-gradient(135deg, #150d24 0%, #2e1065 100%)',
-  },
   'digital-products': {
-    label:       'Digital Products',
+    label:       'NFC Products',
     icon:        '📇',
     description: 'Physical cards with a digital side. LayerHello is a personalised card with your name on it: one tap, or a scan of its QR code, shares your details and your work.',
     accent:      '#3A6FF7',
@@ -46,7 +18,7 @@ const COLLECTIONS = {
   'all': {
     label:       'All Collections',
     icon:        '✦',
-    description: 'Browse our entire range of 3D-printed products.',
+    description: 'Browse all our products.',
     accent:      'var(--cobalt-blue)',
     gradient:    'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
   },
@@ -57,14 +29,9 @@ const formatINR = (amount) =>
     style: 'currency', currency: 'INR', maximumFractionDigits: 0,
   }).format(amount)
 
-// Resolve category from product (supports both slug and subtitle)
+// Category of a product; products saved without one belong to the only category, NFC Products
 function resolveCategory(product) {
-  if (product.category) return product.category
-  const s = (product.subtitle || '').toLowerCase()
-  if (s.includes('dashboard')) return 'car-dashboard-idol'
-  if (s.includes('gift'))      return 'gifting-elements'
-  if (s.includes('custom'))    return 'custom-products'
-  return 'divine-idols'
+  return product.category || 'digital-products'
 }
 
 // ── Per-card image carousel ───────────────────────────────────────────────────

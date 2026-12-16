@@ -69,7 +69,7 @@ const heroShell = () => `<div class="min-h-screen text-white shell-home"><sectio
   `<div class="hero__content" style="text-align:left;margin:0;padding:0">` +
   `<div class="hero__tag tag" style="margin:0 0 1rem 0">Kaizen 3D Labs</div>` +
   `<h1 class="hero__headline" style="font-size:clamp(2.5rem, 5vw, 4rem);line-height:1.1;margin-bottom:1.5rem">Find something<br /><em style="color:var(--kaizen-blue);font-style:normal">worth keeping.</em></h1>` +
-  `<p class="hero__sub" style="font-size:1.25rem;color:var(--silver-grey);max-width:400px;margin-bottom:2.5rem">Explore products for your space, everyday use and gifting. Carefully crafted through precision manufacturing.</p>` +
+  `<p class="hero__sub" style="font-size:1.25rem;color:var(--silver-grey);max-width:400px;margin-bottom:2.5rem">Personalised cards with your name on them. One tap shares your details and your work. Designed and 3D printed in our own lab.</p>` +
   `<div class="hero__actions" style="display:flex;gap:1.5rem;align-items:center;justify-content:flex-start">` +
   `<a href="/shop" class="btn btn--primary">Shop Products<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` +
   `<a href="/shop" style="color:var(--warm-white);font-weight:600;text-decoration:none;border-bottom:1px solid var(--kaizen-blue);padding-bottom:0.25rem">Explore Collections</a>` +
@@ -89,7 +89,7 @@ const NAV = `<p><a href="${LAYERHELLO_PATH}">LayerHello personalised NFC visitin
 function pageText(meta) {
   if (meta.path === LAYERHELLO_PATH) {
     return wrap(`
-<nav aria-label="Breadcrumb"><a href="/shop">Shop</a> / <a href="/collections/digital-products">Digital Products</a> / LayerHello</nav>
+<nav aria-label="Breadcrumb"><a href="/shop">Shop</a> / <a href="/collections/digital-products">NFC Products</a> / LayerHello</nav>
 <h1>LayerHello: personalised digital visiting card</h1>
 <p><strong>₹${LAYERHELLO_LAUNCH_PRICE}</strong> launch offer for the first 100 customers (then ₹${LAYERHELLO_ORIGINAL_PRICE}). One-time payment, no yearly fee, free shipping across India.</p>
 <p>Your name on the card, your profile behind it. One tap shares your details and the work you are proud of, so nobody has to wait while you dig through your phone.</p>
