@@ -14,6 +14,7 @@ const SHOP = {
   name: 'Kaizen 3D Labs',
   address: 'Hosur, Tamil Nadu, India',
   phone: '+91 73391 73312',
+  email: 'orders@kaizen3dlabs.com',
 }
 
 type Item = { product_name: string; quantity: number; price_at_purchase: number }
@@ -81,36 +82,153 @@ function itemsTable(o: Order, nameOf: (n: string) => string) {
   </table>`
 }
 
-/** Printable invoice, attached to the customer's email as a PDF. */
+const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve',
+  'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen']
+const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety']
+const below100 = (n: number) => (n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : ''))
+const below1000 = (n: number) =>
+  [n >= 100 ? `${ONES[Math.floor(n / 100)]} Hundred` : '', below100(n % 100)].filter(Boolean).join(' ')
+const wholeInWords = (n: number): string => {
+  if (n === 0) return 'Zero'
+  const parts: string[] = []
+  if (n >= 1e7) parts.push(`${wholeInWords(Math.floor(n / 1e7))} Crore`)
+  const lakh = Math.floor(n / 1e5) % 100
+  const thousand = Math.floor(n / 1e3) % 100
+  if (lakh) parts.push(`${below100(lakh)} Lakh`)
+  if (thousand) parts.push(`${below100(thousand)} Thousand`)
+  if (n % 1000) parts.push(below1000(n % 1000))
+  return parts.join(' ')
+}
+/** Same as amountInWords in src/lib/orderText.js. */
+export function amountInWords(amount: unknown) {
+  const paiseTotal = Math.round(Math.abs(Number(amount || 0)) * 100)
+  const paise = paiseTotal % 100
+  return `Indian Rupees ${wholeInWords(Math.floor(paiseTotal / 100))}${paise ? ` and ${below100(paise)} Paise` : ''} Only`
+}
+
+const inr2 = (n: unknown) =>
+  '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+const INVOICE_TERMS = [
+  'Custom and personalised items cannot be cancelled or refunded once production starts.',
+  'Items damaged in transit or defective can be reported within 7 days of delivery.',
+  'Disputes are subject to the jurisdiction of courts in Krishnagiri District, Tamil Nadu.',
+]
+
+/**
+ * Printable invoice, attached to the customer's email as a PDF. Same design as the
+ * /invoice page (src/pages/Invoice.jsx), built from tables and PNGs with inline styles
+ * because Apps Script's HTML-to-PDF converter ignores flexbox, grid and inline SVG.
+ */
 export function invoiceHtml(o: Order) {
-  const paid = o.paid_at || o.created_at
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Invoice ${orderRef(o.id)}</title></head>
-<body style="font-family:Arial,Helvetica,sans-serif;color:#111827;margin:32px">
-  <table style="width:100%;border-collapse:collapse"><tr>
-    <td style="vertical-align:top">
-      <div style="font-size:22px;font-weight:700">${SHOP.name}</div>
-      <div style="font-size:12px;color:#4b5563;line-height:1.6">${SHOP.address}<br>${SHOP.phone}<br>${esc(siteUrl().replace(/^https?:\/\//, ''))}</div>
+  const ref = orderRef(o.id)
+  const paidOn = dateIN(o.paid_at || o.created_at)
+  const site = siteUrl()
+  const INK = '#0b0b0f', BLUE = '#1f6feb', GREEN = '#166534'
+  const label = `font-size:10px;font-weight:bold;letter-spacing:1.5px;color:${BLUE};text-transform:uppercase;padding-bottom:6px`
+  const cell = 'padding:11px 10px;border-bottom:1px solid #e5e7eb;font-size:12px;vertical-align:top'
+  const th = `background:${INK};color:#ffffff;font-size:10px;font-weight:bold;letter-spacing:1px;padding:9px 10px;text-align:left`
+
+  const items = o.order_items.map((i, n) => `
+      <tr>
+        <td style="${cell}">${n + 1}</td>
+        <td style="${cell};font-weight:bold;color:${INK}">${esc(customerItemName(i.product_name))}</td>
+        <td style="${cell};text-align:center">${i.quantity}</td>
+        <td style="${cell};text-align:right">${inr2(i.price_at_purchase)}</td>
+        <td style="${cell};text-align:right">${inr2(Number(i.price_at_purchase) * i.quantity)}</td>
+      </tr>`).join('')
+
+  const row = (k: string, v: string, style = '') =>
+    `<tr><td style="padding:7px 10px;font-size:12px;${style}">${esc(k)}</td><td style="padding:7px 10px;font-size:12px;text-align:right;${style}">${esc(v)}</td></tr>`
+  const totals = [
+    row('Subtotal', inr2(o.subtotal)),
+    Number(o.discount_amount) > 0 ? row(`Discount${o.promo_code ? ` (${o.promo_code})` : ''}`, '− ' + inr2(o.discount_amount)) : '',
+    row('Delivery', Number(o.shipping_cost) > 0 ? inr2(o.shipping_cost) : 'Free'),
+    `<tr><td bgcolor="${INK}" style="background:${INK};color:#ffffff;font-size:15px;font-weight:bold;padding:11px 10px">Total</td>
+         <td bgcolor="${INK}" style="background:${INK};color:#ffffff;font-size:15px;font-weight:bold;padding:11px 10px;text-align:right">${inr2(o.total)}</td></tr>`,
+    row('Paid online', '− ' + inr2(o.total), `color:${GREEN};font-weight:bold`),
+    row('Balance due', inr2(0), 'border-top:1px solid #e5e7eb;font-weight:bold'),
+  ].join('')
+
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Invoice KZ-${ref}</title></head>
+<body style="margin:0;font-family:Arial,Helvetica,sans-serif;color:#1f2937;font-size:12px">
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>
+    <td bgcolor="${INK}" style="background:${INK};padding:26px 32px 22px;vertical-align:middle">
+      <img src="${site}/brand/invoice-logo.png" alt="${SHOP.name}" height="90" style="height:90px;display:block">
     </td>
-    <td style="vertical-align:top;text-align:right">
-      <div style="font-size:20px;font-weight:700;letter-spacing:1px">INVOICE</div>
-      <div style="font-size:12px;color:#4b5563;line-height:1.6">
-        Invoice no. KZ-${orderRef(o.id)}<br>Date: ${dateIN(paid)}<br>Order #${orderRef(o.id)}
+    <td bgcolor="${INK}" style="background:${INK};padding:26px 32px 22px;vertical-align:middle;text-align:right;color:#ffffff">
+      <div style="font-size:28px;letter-spacing:8px;color:#ffffff">INVOICE</div>
+      <div style="margin-top:8px;font-size:11px;line-height:1.7;color:#cbd5e1">
+        Invoice no. <b style="color:#ffffff">KZ-${ref}</b><br>Invoice date <b style="color:#ffffff">${paidOn}</b><br>Order <b style="color:#ffffff">#${ref}</b>
       </div>
     </td>
+  </tr>
+  <tr><td colspan="2" bgcolor="${BLUE}" style="background:${BLUE};height:3px;font-size:0;line-height:0">&nbsp;</td></tr></table>
+
+  <div style="padding:26px 32px 0">
+    <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:#dcfce7;color:${GREEN};font-weight:bold;font-size:11px;letter-spacing:1.5px;border:1px solid #86efac">PAID</span>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:22px;font-size:12px;line-height:1.65"><tr>
+      <td style="vertical-align:top;width:31%;padding-right:16px">
+        <div style="${label}">From</div>
+        <div style="font-size:14px;font-weight:bold;color:${INK}">${SHOP.name}</div>
+        ${SHOP.address}<br>${SHOP.phone}<br>${SHOP.email}
+      </td>
+      <td style="vertical-align:top;width:38%;padding-right:16px">
+        <div style="${label}">Bill / Ship to</div>
+        <div style="font-size:14px;font-weight:bold;color:${INK}">${esc(o.customer_name)}</div>
+        ${addressLines(o).map(esc).join('<br>')}<br>${esc(o.customer_phone)}<br>${esc(o.customer_email)}
+        ${o.gst_number ? `<br>GSTIN: ${esc(o.gst_number)}` : ''}
+      </td>
+      <td style="vertical-align:top;width:31%">
+        <div style="${label}">Payment</div>
+        Status: <b style="color:${GREEN}">Paid in full</b><br>Method: Online (Razorpay)<br>
+        ${o.razorpay_payment_id ? `Payment ID: ${esc(o.razorpay_payment_id)}<br>` : ''}Paid on: ${paidOn}
+      </td>
+    </tr></table>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:26px">
+      <tr>
+        <th bgcolor="${INK}" style="${th};width:7%">#</th><th bgcolor="${INK}" style="${th}">DESCRIPTION</th>
+        <th bgcolor="${INK}" style="${th};width:9%;text-align:center">QTY</th>
+        <th bgcolor="${INK}" style="${th};width:16%;text-align:right">RATE</th>
+        <th bgcolor="${INK}" style="${th};width:16%;text-align:right">AMOUNT</th>
+      </tr>
+      ${items}
+    </table>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:20px"><tr>
+      <td style="vertical-align:top;padding-right:24px">
+        <div style="${label}">Amount in words</div>
+        <div style="font-size:12px;font-weight:bold;color:${INK}">${amountInWords(o.total)}</div>
+      </td>
+      <td style="vertical-align:top;width:300px">
+        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${totals}</table>
+      </td>
+    </tr></table>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:34px;border-top:1px solid #e5e7eb"><tr>
+      <td style="vertical-align:top;padding-top:20px;padding-right:24px">
+        <div style="${label}">Terms &amp; notes</div>
+        <ul style="margin:0;padding-left:16px;line-height:1.7;color:#4b5563;font-size:11px">
+          ${INVOICE_TERMS.map((t) => `<li>${t}</li>`).join('')}
+        </ul>
+      </td>
+      <td style="vertical-align:bottom;text-align:right;width:240px;padding-top:20px">
+        <div style="font-weight:bold;color:${INK}">For ${SHOP.name}</div>
+        <img src="${site}/brand/invoice-seal.png" alt="Kaizen 3D Labs seal" width="110" height="110" style="width:110px;height:110px;margin:6px 24px 0 0">
+        <div style="border-top:1px solid #9ca3af;margin-top:2px;padding-top:5px;font-size:11px;color:#4b5563">Authorised Signatory</div>
+      </td>
+    </tr></table>
+
+    <div style="margin-top:30px;text-align:center;font-size:13px;font-weight:bold;color:${INK}">Thank you for shopping with ${SHOP.name}!</div>
+    <div style="text-align:center;font-size:10px;color:#9ca3af;margin-top:3px">This is a computer-generated invoice.</div>
+  </div>
+
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:30px"><tr>
+    <td bgcolor="${INK}" style="background:${INK};padding:14px 32px;font-size:10px;color:${BLUE};font-weight:bold">${esc(site.replace(/^https?:\/\//, ''))}</td>
+    <td bgcolor="${INK}" style="background:${INK};padding:14px 32px;font-size:10px;color:#cbd5e1;text-align:right">${SHOP.email} &nbsp;·&nbsp; ${SHOP.phone}</td>
   </tr></table>
-  <table style="width:100%;border-collapse:collapse;margin-top:24px"><tr>
-    <td style="vertical-align:top;font-size:12px;line-height:1.6;width:50%">
-      <div style="font-weight:700;color:#374151;margin-bottom:4px">BILL / SHIP TO</div>
-      ${esc(o.customer_name)}<br>${addressLines(o).map(esc).join('<br>')}<br>${esc(o.customer_phone)}<br>${esc(o.customer_email)}
-      ${o.gst_number ? `<br>GSTIN: ${esc(o.gst_number)}` : ''}
-    </td>
-    <td style="vertical-align:top;font-size:12px;line-height:1.6;text-align:right">
-      <div style="font-weight:700;color:#374151;margin-bottom:4px">PAYMENT</div>
-      Paid online via Razorpay<br>${o.razorpay_payment_id ? `Payment ID: ${esc(o.razorpay_payment_id)}<br>` : ''}Paid on ${dateIN(paid)}
-    </td>
-  </tr></table>
-  ${itemsTable(o, (n) => esc(customerItemName(n)))}
-  <p style="font-size:11px;color:#6b7280;margin-top:24px">Thank you for shopping with ${SHOP.name}. Questions about this order? Reply to the order email or call ${SHOP.phone}.</p>
 </body></html>`
 }
 
